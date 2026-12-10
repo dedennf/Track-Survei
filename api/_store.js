@@ -1,62 +1,49 @@
-// Storage: Supabase (Postgres via PostgREST) in production, in-memory for local dev.
-// The Supabase secret / service_role key is only used here on the server, never sent to the browser.
-// Tables are created by supabase/schema.sql (RLS on, no policies: only the server key can read/write).
+// Storage: Upstash Redis (REST API) in production, in-memory for local dev.
+// The Upstash token is only used here on the server, never sent to the browser.
+// Keys: tsv:projects (hash id -> project JSON), tsv:geo:<id> (KML geometry JSON),
+//       tsv:tasks:<id> (hash taskId -> task JSON), tsv:login:<ip> (login attempt counter).
 
-const SB_URL = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
-const SB_KEY = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-const MEMORY = !SB_URL && (process.env.LOCAL_DEV === '1' || !process.env.VERCEL);
+const R_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
+const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const MEMORY = !R_URL && (process.env.LOCAL_DEV === '1' || !process.env.VERCEL);
 
 export class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 
-/* ---------- Supabase ---------- */
-async function sb(path, { method = 'GET', body, prefer, range } = {}) {
-  if (!SB_URL || !SB_KEY) throw new HttpError(503, 'Database belum dihubungkan. Isi SUPABASE_URL dan SUPABASE_SERVICE_ROLE_KEY di Environment Variables Vercel lalu deploy ulang.');
-  const headers = { apikey: SB_KEY, 'Content-Type': 'application/json', Accept: 'application/json' };
-  if (SB_KEY.startsWith('eyJ')) headers.Authorization = 'Bearer ' + SB_KEY; // legacy JWT keys; new sb_secret_ keys go in apikey only
-  if (prefer) headers.Prefer = prefer;
-  if (range) headers.Range = range;
-  const r = await fetch(SB_URL + '/rest/v1/' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const text = await r.text();
-  if (!r.ok) {
-    let msg = text; try { const j = JSON.parse(text); msg = j.message || j.hint || text; } catch {}
-    if (/relation .* does not exist|Could not find the table/i.test(msg)) throw new HttpError(503, 'Tabel database belum dibuat. Jalankan supabase/schema.sql di SQL Editor Supabase.');
-    throw new HttpError(502, 'Database: ' + String(msg).slice(0, 200));
-  }
-  return text ? JSON.parse(text) : null;
+/* ---------- Upstash Redis ---------- */
+async function pipe(cmds) {
+  if (!cmds.length) return [];
+  if (!R_URL || !R_TOK) throw new HttpError(503, 'Database belum dihubungkan. Tambahkan Upstash for Redis di Vercel (Storage) lalu deploy ulang.');
+  const r = await fetch(R_URL + '/pipeline', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + R_TOK, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cmds.map(c => c.map(String))),
+  });
+  if (r.status === 401 || r.status === 403) throw new HttpError(502, 'Token database ditolak. Cek KV_REST_API_TOKEN di Vercel (jangan pakai token read-only).');
+  if (!r.ok) throw new HttpError(502, 'Database menolak permintaan (HTTP ' + r.status + ')');
+  return (await r.json()).map(x => { if (x.error) throw new HttpError(502, 'Database: ' + x.error); return x.result; });
 }
-const q = encodeURIComponent;
-const inList = ids => 'in.(' + ids.map(x => '"' + String(x).replace(/["\\]/g, '') + '"').join(',') + ')';
-async function sbAll(path) { // PostgREST caps rows per request (often 1000): page through.
-  const out = [], size = 1000;
-  for (let from = 0; ; from += size) {
-    const rows = await sb(path, { range: `${from}-${from + size - 1}` });
-    out.push(...rows);
-    if (rows.length < size) return out;
-  }
-}
-const iso = ms => new Date(ms || Date.now()).toISOString();
+const one = async (...c) => (await pipe([c]))[0];
+const hvals = a => { const o = []; if (Array.isArray(a)) for (let i = 1; i < a.length; i += 2) o.push(a[i]); else if (a) o.push(...Object.values(a)); return o; };
+const pj = s => { try { return JSON.parse(s); } catch { return null; } };
+const K = { projects: 'tsv:projects', geo: id => 'tsv:geo:' + id, tasks: id => 'tsv:tasks:' + id, login: ip => 'tsv:login:' + ip };
 
-const supabase = {
-  async listProjects() { return (await sbAll('tsv_projects?select=data&order=updated_at.desc')).map(r => r.data); },
-  async allTasks() { // { projectId: [task, ...] }
-    const o = {};
-    for (const r of await sbAll('tsv_tasks?select=project_id,data&order=project_id,id')) (o[r.project_id] ??= []).push(r.data);
-    return o;
+const redis = {
+  async listProjects() { return hvals(await one('HGETALL', K.projects)).map(pj).filter(Boolean); },
+  async allTasks() {
+    const ids = hvals(await one('HGETALL', K.projects)).map(pj).filter(Boolean).map(p => p.id);
+    const res = await pipe(ids.map(id => ['HGETALL', K.tasks(id)]));
+    return Object.fromEntries(ids.map((id, i) => [id, hvals(res[i]).map(pj).filter(Boolean)]));
   },
-  async getProject(id) { const r = await sb(`tsv_projects?select=data&id=eq.${q(id)}`); return r[0]?.data || null; },
-  async getGeo(id) { const r = await sb(`tsv_geo?select=geo&project_id=eq.${q(id)}`); return r[0]?.geo || null; },
-  async getTasks(id) { return (await sbAll(`tsv_tasks?select=data&project_id=eq.${q(id)}&order=id`)).map(r => r.data); },
-  async saveProject(p) { await sb('tsv_projects?on_conflict=id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [{ id: p.id, data: p, updated_at: iso(p.updated) }] }); },
-  async saveGeo(id, geo) { await sb('tsv_geo?on_conflict=project_id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [{ project_id: id, geo }] }); },
-  async deleteProject(id) { await sb(`tsv_projects?id=eq.${q(id)}`, { method: 'DELETE', prefer: 'return=minimal' }); }, // geo + tasks cascade
-  async upsertTasks(id, list) {
-    if (list.length) await sb('tsv_tasks?on_conflict=project_id,id', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: list.map(t => ({ project_id: id, id: t.id, data: t, updated_at: iso(t.ts) })) });
-  },
-  async removeTasks(id, ids) {
-    for (let i = 0; i < ids.length; i += 100) await sb(`tsv_tasks?project_id=eq.${q(id)}&id=${q(inList(ids.slice(i, i + 100)))}`, { method: 'DELETE', prefer: 'return=minimal' });
-  },
-  async loginHit(ip) { return Number(await sb('rpc/tsv_login_hit', { method: 'POST', body: { p_ip: ip } })) || 0; },
-  async loginReset(ip) { await sb(`tsv_login?ip=eq.${q(ip)}`, { method: 'DELETE', prefer: 'return=minimal' }); },
+  async getProject(id) { return pj(await one('HGET', K.projects, id)); },
+  async getGeo(id) { return pj(await one('GET', K.geo(id))); },
+  async getTasks(id) { return hvals(await one('HGETALL', K.tasks(id))).map(pj).filter(Boolean); },
+  async saveProject(p) { await one('HSET', K.projects, p.id, JSON.stringify(p)); },
+  async saveGeo(id, geo) { await one('SET', K.geo(id), JSON.stringify(geo)); },
+  async deleteProject(id) { await pipe([['HDEL', K.projects, id], ['DEL', K.geo(id), K.tasks(id)]]); },
+  async upsertTasks(id, list) { if (list.length) await one('HSET', K.tasks(id), ...list.flatMap(t => [t.id, JSON.stringify(t)])); },
+  async removeTasks(id, ids) { if (ids.length) await one('HDEL', K.tasks(id), ...ids); },
+  async loginHit(ip) { const [n, ttl] = await pipe([['INCR', K.login(ip)], ['TTL', K.login(ip)]]); if (ttl < 0) await one('EXPIRE', K.login(ip), 900); return Number(n) || 0; },
+  async loginReset(ip) { await one('DEL', K.login(ip)); },
 };
 
 /* ---------- memory (local dev only) ---------- */
@@ -77,5 +64,5 @@ const memory = {
   async loginReset(ip) { M.login.delete(ip); },
 };
 
-export const store = MEMORY ? memory : supabase;
-export const storeName = MEMORY ? 'memory' : 'supabase';
+export const store = MEMORY ? memory : redis;
+export const storeName = MEMORY ? 'memory' : 'upstash';
