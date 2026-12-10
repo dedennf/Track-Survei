@@ -12,7 +12,7 @@ Fitur utama:
 - Simbologi status yang konsisten di peta, daftar target, badge, dan grafik: **abu-abu = belum**, **oranye = rencana**, **hijau = selesai**, **merah = tidak terlaksana**. Garis tebal berwarna personel = jadwal pada tanggal yang dipilih.
 - Jadwal per tanggal per personel, tombol Terlaksana/Tidak, catatan lapangan, jadwalkan ulang.
 - Peta menampilkan semua progres sekaligus: grid diwarnai status terbang, titik CP/BM dibelah dua (kiri pemasangan, kanan pengukuran). Tidak perlu pindah ke mode Terbang.
-- Unduhan peta kerja ukuran A3 landscape (JPG) dengan basemap aktif, CSV harian dan CSV seluruh progres, teks siap tempel ke WhatsApp.
+- Unduhan peta kerja ukuran A3 landscape (JPG) dengan basemap aktif, CSV harian dan CSV seluruh progres, teks siap tempel ke WhatsApp: **Salin rencana** (urutan kerja per personel) dan **Salin laporan** (realisasi per personel dengan ✅ terlaksana, ❌ tidak terlaksana beserta alasan dan tanggal jadwal ulang, ⏳ belum dilaporkan, plus progres total).
 - Login admin dengan username dan password dari Environment Variables Vercel.
 
 ## Arsitektur

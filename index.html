@@ -356,7 +356,7 @@ dialog .dlg h2{color:var(--navy)}
       </section>
       <section class="card">
         <div class="dayh"><h2 id="dayTitle">Jadwal</h2>
-          <div class="row"><button class="btn" data-act="copy">Salin teks</button><button class="btn" data-act="csv">CSV</button><button class="btn pri" data-act="png">Unduh peta</button><button class="btn" data-act="geopdf" title="PDF bergeoreferensi untuk Avenza Maps, QGIS, Acrobat">GeoPDF</button></div></div>
+          <div class="row"><button class="btn" data-act="copy" title="Teks rencana kerja untuk grup WhatsApp">Salin rencana</button><button class="btn" data-act="report" title="Teks laporan realisasi untuk grup WhatsApp">Salin laporan</button><button class="btn" data-act="csv">CSV</button><button class="btn pri" data-act="png">Unduh peta</button><button class="btn" data-act="geopdf" title="PDF bergeoreferensi untuk Avenza Maps, QGIS, Acrobat">GeoPDF</button></div></div>
         <p class="ks" id="dSum"></p>
         <textarea id="copyBox" hidden readonly aria-label="Teks jadwal"></textarea>
         <div id="day"></div>
@@ -841,7 +841,25 @@ $('#peSave').addEventListener('click',async()=>{if(!PE)return;const err=m=>{$('#
 function dayText(){const l=tasksOn(sel.date);let o=`*Jadwal survei foto udara*\n${P.project.name}\n${fmtLong(sel.date)}\n`;
   [...new Set(l.map(t=>t.person))].forEach(i=>{o+=`\n*${pname(i)}* (urutan kerja)\n`;seq(sel.date,i).forEach((t,k)=>{o+=`${k+1}. ${TY[t.type]} ${t.target}${t.from?` (ulang dari ${fmtShort(t.from)})`:''}\n`})});
   return l.length?o:o+'\nBelum ada tugas.'}
-async function copyText(){const t=dayText();try{await navigator.clipboard.writeText(t);toast('Jadwal disalin, siap ditempel ke grup')}catch(e){const b=$('#copyBox');b.hidden=false;b.value=t;b.focus();b.select();toast('Salin manual dari kotak teks')}}
+function reportText(){const d=sel.date,l=tasksOn(d),td=today();
+  let o=`*Laporan harian survei foto udara*\n${P.project.name}\n${fmtLong(d)}\n`;if(!l.length)return o+'\nTidak ada tugas pada tanggal ini.';
+  const n=k=>l.filter(t=>k==='lewat'?t.status==='rencana':t.status===k).length,ok=n('selesai'),no=n('tidak'),wt=n('lewat');
+  o+=`\n*Ringkasan:* ${l.length} tugas · ✅ ${ok} terlaksana · ❌ ${no} tidak terlaksana${wt?` · ⏳ ${wt} belum dilaporkan`:''}\n`;
+  if(ok+no)o+=`Realisasi ${Math.round(ok/(ok+no+wt)*100)}%\n`;
+  [...new Set(l.map(t=>t.person))].sort((a,b)=>nat(pname(a),pname(b))).forEach(pid=>{const ts=seq(d,pid);o+=`\n*${pname(pid)}*\n`;
+    ts.forEach((t,k)=>{const ic=t.status==='selesai'?'✅':t.status==='tidak'?'❌':'⏳';
+      let x=`${k+1}. ${ic} ${TY[t.type]} ${t.target}`;
+      if(t.status==='tidak'){if(t.note)x+=`\n    Alasan: ${t.note}`;
+        const nt=t.re&&tasks[t.re+'_'+t.type+'_'+t.target];x+=t.re?`\n    ↻ Dijadwalkan ulang ke ${fmtLong(t.re)}${nt&&nt.person!==t.person?' ('+pname(nt.person)+')':''}`:'\n    ↻ Belum dijadwalkan ulang'}
+      else{if(t.note)x+=`\n    Catatan: ${t.note}`;if(t.status==='rencana')x+=d<=td?' (belum dilaporkan)':' (rencana)'}
+      if(t.from)x+=`\n    (pengganti jadwal ${fmtShort(t.from)})`;o+=x+'\n'})});
+  const pr=TORD.filter(ty=>G.TG[ty].length).map(ty=>{const ids=G.TG[ty],dn=ids.filter(id=>(IX[ty+'|'+id]||[]).some(t=>t.status==='selesai'&&t.date<=d)).length;return `• ${TY[ty]}: ${dn}/${ids.length} ${ty==='terbang'?'grid':'titik'} (${Math.round(dn/ids.length*100)}%)`});
+  o+=`\n*Progres total s.d. ${fmtShort(d)}*\n${pr.join('\n')}\n`;
+  const nx=addDays(d,1),nl=tasksOn(nx);if(nl.length)o+=`\nRencana ${fmtLong(nx)}: ${nl.length} tugas untuk ${new Set(nl.map(t=>t.person)).size} orang.`;
+  return o.trimEnd()}
+async function copyOut(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const b=$('#copyBox');b.hidden=false;b.value=t;b.focus();b.select();toast('Salin manual dari kotak teks')}}
+async function copyText(){return copyOut(dayText(),'Jadwal disalin, siap ditempel ke grup')}
+async function copyReport(){return copyOut(reportText(),'Laporan disalin, siap ditempel ke grup')}
 const cv=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 const csv=rows=>'﻿'+rows.map(r=>r.map(cv).join(';')).join('\r\n');
 function trow(t){let lat='',lon='',kind='';if(t.type==='terbang'){const g=G.GB[t.target];if(g){lat=g.ll[0].toFixed(7);lon=g.ll[1].toFixed(7)}kind='Grid'}else{const p=G.PB[t.target];if(p){lon=p.x.toFixed(7);lat=p.y.toFixed(7);kind=p.k}}
@@ -1069,7 +1087,7 @@ function finCsv(){if(!FIN||!FIN.items.length)return toast('Belum ada catatan');c
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
   switch(a){case'person':sel.person=v;render();break;case'type':sel.type=v;savePref();render();break;case'tgt':toggle(v);break;case'st':setSt(id,v);break;case'mv':move(id,+v);break;case'tab':setTab(v);break;case'finedit':finEditStart(id);break;case'findel':finDel(id);break;case'fincsv':finCsv();break;case'del':del(id);break;case'resch':resch(id);break;
   case'date':setDate(v);break;case'prev':setDate(addDays(sel.date,-1));break;case'next':setDate(addDays(sel.date,1));break;case'tomorrow':setDate(addDays(today(),1));break;case'flt':sel.filter=v;renderTrack();break;
-  case'copy':copyText();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'geopdf':geopdf();break;
+  case'copy':copyText();break;case'report':copyReport();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'geopdf':geopdf();break;
   case'refresh':P?loadProject(P.project.id,true):loadList();break;case'login':openLogin();break;
   case'logout':(async()=>{if(saving||nPending()){await flush();if(nPending()&&!confirm('Ada perubahan yang belum tersimpan. Tetap keluar?'))return}try{await api('auth',{method:'DELETE'})}catch(x){}me={...me,admin:false,user:null};pending={};applyAdmin();toast('Keluar dari mode admin')})();break;
   case'newProject':openProject();break;case'editPts':if(P&&!PE)startEdit();break;case'editProject':if(P)openProject(P.project);break;case'team':if(P)openTeam();break}});
