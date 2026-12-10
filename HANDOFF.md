@@ -66,3 +66,8 @@ Dikerjakan:
 - Branding per project di `project.brand = {org,title,sub,mode:'def'|'own'|'none',logo:bool}`. Logo data URI di `tsv:logo:<id>` (maks ±300 KB, divalidasi `cleanLogo`), diambil lewat `GET /api/project?id=..&logo=1`.
 - `geoPdf()` di index.html menulis PDF 1.7 satu halaman: gambar JPEG lembar A3 (DCTDecode) + viewport bergeoreferensi pada frame peta (GPTS 4 sudut, LPTS, GCS PROJCS EPSG:3857 + WKT).
 - Diuji dengan GDAL 3.8: driver terbaca "PDF/Geospatial PDF", CRS EPSG:3857, posisi CP01 dan BM03 dari koordinat KML jatuh tepat di simbolnya. Belum diuji langsung di Avenza Maps.
+
+## v2.4 (urutan kerja + keuangan)
+- Task punya `ord` (1..n per tanggal per personel). Klien: `cmpOrd`, `seq`, `renum`, `move`. Tugas lama tanpa `ord` diurutkan jenis lalu nama sampai pertama kali digeser.
+- Keuangan: `api/finance.js` (GET/PUT, admin saja, revisi `rev` untuk cegah tabrakan, 409 bila basi). `cleanFin` memvalidasi link https, jumlah rupiah bulat, maks 2000 catatan.
+- Diuji: urutan klik tersimpan, geser naik/turun bertahan setelah reload, teks/CSV/peta mengikuti urutan, viewer tanpa tombol geser dan tanpa tab keuangan, GET finance viewer 401, PUT revisi basi 409.

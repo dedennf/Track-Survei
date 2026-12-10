@@ -91,6 +91,8 @@ Lalu buka http://localhost:3000. Tanpa `KV_REST_API_URL`, data disimpan di memor
 
 ## Catatan
 - Situs publik: koordinat titik dan nama personel bisa dilihat siapa pun yang punya link.
+- Urutan kerja: setiap tugas punya nomor urut per personel per tanggal (urutan klik saat menyusun rencana). Admin bisa menggesernya dengan tombol ▲▼ di daftar jadwal. Urutan ikut ke teks WhatsApp, CSV (kolom Urutan), dan peta unduhan.
+- Tab **Keuangan** (khusus admin) di halaman project: link folder Google Drive, catatan pemasukan/pengeluaran dengan kategori, jumlah, dan link Drive nota/bukti (nota tidak diunggah ke aplikasi), ringkasan saldo, unduh CSV. Data di key Redis `tsv:fin:<id>`, endpoint `/api/finance` menolak non-admin (401).
 - Tampilan peta unduhan bisa diatur admin per project (menu Ubah project): nama perusahaan/instansi, judul, subjudul, dan logo (logo Altimetri bawaan, unggah logo sendiri PNG/JPG, atau tanpa logo dan menampilkan nama perusahaan yang bisa diketik bebas). Logo disimpan di key Redis `tsv:logo:<id>` dan hanya dimuat saat mengunduh peta.
 - Tombol **GeoPDF** membuat PDF geospasial (ISO 32000, `/VP` + `/Measure /GEO`) dari lembar yang sama. Frame peta bergeoreferensi dalam WGS 84 / Pseudo-Mercator (EPSG:3857, disertai WKT). Bisa dibuka di Avenza Maps (posisi GPS langsung, ukur jarak/luas, waypoint), QGIS/GDAL, dan Adobe Acrobat (alat geospasial dan pengukuran).
 - Unduh peta membuat lembar A3 landscape (3508×2480 px, ±300 dpi) memakai basemap yang sedang aktif: grid koordinat, panah utara, skala batang, logo dan judul, legenda, pembagian tugas, serta info sistem koordinat dan sumber basemap. Kalau tile basemap gagal dimuat, peta tetap diunduh sebagai PNG tanpa basemap.

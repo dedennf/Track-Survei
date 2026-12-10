@@ -149,6 +149,34 @@ h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top
 .acts .ok.on{background:var(--s-selesai);border-color:var(--s-selesai);color:#fff}
 .acts .no.on{background:var(--s-tidak);border-color:var(--s-tidak);color:#fff}
 .acts .x{width:40px;padding:0;font-size:20px}
+.task{grid-template-columns:auto minmax(0,1fr) auto}
+.task>.note,.task>.vnote{grid-column:2/-1}
+.ordc{display:flex;flex-direction:column;align-items:center;gap:2px;align-self:center;grid-row:span 2}
+.ordc b{display:grid;place-items:center;min-width:30px;height:30px;border-radius:50%;background:var(--c,#1d2b71);color:#fff;font-size:15px}
+.ordc button{width:30px;height:22px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:11px;line-height:1;color:var(--ink);padding:0}
+.ordc button:disabled{opacity:.3}
+.ordh{margin:6px 0 0}
+.ptabs{display:flex;gap:6px;padding-top:18px}
+.ptabs button{min-height:42px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:600;color:var(--ink)}
+.ptabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+#vFin{display:grid;gap:16px;padding:16px 0 28px}
+#vFin[hidden]{display:none}
+#vFin .kpis{padding:0}
+.fintop{display:grid;gap:12px}
+.fintop .row input{flex:1 1 18em;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:16px}
+.ffold{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+.fgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.fgrid label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+.fgrid input,.fgrid select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:16px;color:var(--ink);background:var(--bg);min-width:0}
+.fgrid .w2{grid-column:span 2}.fgrid .w4{grid-column:1/-1}
+.fgrid .acts2{display:flex;gap:8px;justify-content:flex-end}
+#fTable td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fk{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.fk.keluar{background:#fde8e8;color:#b42318}.fk.masuk{background:#e3f6ec;color:#127a3e}
+#vFin a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+#fFlt{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;background:#fff;color:var(--ink)}
+.fact{display:flex;gap:6px;justify-content:flex-end}.fact button{min-height:36px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:#fff}
+@media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fgrid .w2{grid-column:1/-1}}
 .note{grid-column:1/-1;width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);font-size:16px}
 .vnote{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
 .track{display:grid;gap:24px;padding:4px 0 32px}
@@ -254,6 +282,7 @@ dialog .dlg h2{color:var(--navy)}
 #toast.on{opacity:1;transform:translateX(-50%)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){.dlabel{min-width:0;flex:1 1 10em}table{font-size:13px}th,td{padding:6px 4px}.task{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td:empty{display:none}.tm .r{grid-template-columns:44px minmax(0,1fr) auto}.tm .ck{grid-column:2}}
+@media(max-width:600px){.task{grid-template-columns:auto minmax(0,1fr)}.task>.acts{grid-column:2}}
 </style>
 </head>
 <body class="viewer">
@@ -294,6 +323,8 @@ dialog .dlg h2{color:var(--navy)}
 </main>
 
 <div class="wrap" id="proj" hidden>
+  <nav class="ptabs adm" id="ptabs" aria-label="Bagian project"><button data-act="tab" data-v="prog" class="on" aria-pressed="true">Progres &amp; rencana</button><button data-act="tab" data-v="fin" aria-pressed="false">Keuangan</button></nav>
+  <div id="vProg">
   <section class="kpis" id="kpis" aria-label="Progres"></section>
   <div class="work">
     <div class="mapcol">
@@ -342,6 +373,33 @@ dialog .dlg h2{color:var(--navy)}
     </div>
   </section>
   <p id="foot"></p>
+  </div>
+  <div id="vFin" hidden>
+    <section class="card fintop">
+      <div><h2>Keuangan project</h2><p class="ks">Hanya terlihat oleh admin. Nota dan bukti disimpan di Google Drive, di sini cukup tempel linknya.</p></div>
+      <label class="ffold">Folder Drive keuangan project<span class="row"><input type="url" id="fFolder" maxlength="600" placeholder="https://drive.google.com/drive/folders/…"><a class="btn" id="fFolderGo" target="_blank" rel="noopener noreferrer">Buka folder ↗</a></span></label>
+    </section>
+    <section class="kpis" id="fKpi"></section>
+    <section class="card">
+      <h2 id="fFormT">Tambah catatan</h2>
+      <form id="fForm" class="fgrid" autocomplete="off">
+        <label>Tanggal<input type="date" id="fDate" required></label>
+        <label>Jenis<select id="fKind"><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option></select></label>
+        <label>Kategori<input type="text" id="fCat" maxlength="40" list="finCats" placeholder="Transportasi"></label>
+        <label>Jumlah (Rp)<input type="text" id="fAmt" inputmode="numeric" placeholder="0"></label>
+        <label class="w2">Keterangan<input type="text" id="fDesc" maxlength="200" required placeholder="Sewa mobil ke lokasi 3 hari"></label>
+        <label class="w2">Link Google Drive (nota / bukti)<input type="url" id="fLink" maxlength="600" placeholder="https://drive.google.com/file/d/…"></label>
+        <p class="derr w4" id="fErr" hidden></p>
+        <div class="acts2 w4"><button type="button" class="btn" id="fCancel" hidden>Batal ubah</button><button class="btn pri" type="submit" id="fSave">Tambah</button></div>
+      </form>
+      <datalist id="finCats"><option>Transportasi</option><option>Akomodasi</option><option>Konsumsi</option><option>Sewa alat</option><option>Upah personel</option><option>Bahan BM/CP</option><option>Perizinan</option><option>Operasional</option><option>Termin klien</option><option>Lainnya</option></datalist>
+    </section>
+    <section class="card">
+      <div class="dayh"><h2>Daftar catatan</h2><div class="row"><select id="fFlt" aria-label="Saring jenis"><option value="">Semua</option><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option></select><button class="btn" data-act="fincsv">Unduh CSV</button></div></div>
+      <div class="scroll"><table class="stack" id="fTable"></table></div>
+      <p class="ks" id="fFoot"></p>
+    </section>
+  </div>
 </div>
 <footer class="site"><div class="wrap"><img src="assets/altimetri-mark.png" alt="" width="30" height="30"><span><b>Altimetri Spasial Teknologi</b> · Track Survei, sistem pemantauan rencana dan progres survei foto udara</span></div></footer>
 
@@ -450,6 +508,12 @@ function stateOf(ty,id){const ts=IX[ty+'|'+id]||[];let d=ts.find(t=>t.status==='
   const f=ts.find(t=>t.status==='tidak');if(f)return{s:'tidak',t:f};return{s:'belum'}}
 const tasksOn=d=>Object.values(tasks).filter(t=>t.date===d);
 const cmpTask=(a,b)=>TORD.indexOf(a.type)-TORD.indexOf(b.type)||nat(a.target,b.target);
+// work order per person per day: tasks carry ord (1..n), older tasks without it follow type + name
+const cmpOrd=(a,b)=>(a.ord||1e6)-(b.ord||1e6)||cmpTask(a,b);
+const seq=(d,pid)=>tasksOn(d).filter(t=>t.person===pid).sort(cmpOrd);
+const ordNo=t=>seq(t.date,t.person).findIndex(x=>x.id===t.id)+1;
+const ordMap=d=>{const o={};for(const pid of new Set(tasksOn(d).map(t=>t.person)))seq(d,pid).forEach((t,i)=>o[t.id]=i+1);return o};
+function renum(l){return l.map((t,i)=>t.ord===i+1?null:{...t,ord:i+1,ts:Date.now()}).filter(Boolean)}
 const initials=n=>n.trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
 const installed=id=>(IX['pasang|'+id]||[]).some(t=>t.status==='selesai');
 const stText=st=>st.s==='belum'?'belum dijadwalkan':st.s==='selesai'?'terlaksana '+fmtShort(st.t.date):st.s==='tidak'?'tidak terlaksana '+fmtShort(st.t.date):'rencana '+fmtShort(st.t.date)+' · '+pname(st.t.person);
@@ -468,18 +532,22 @@ async function flush(){if(!me.admin||!P)return;if(saving)return queue(600);if(!n
   catch(e){saving=false;setConn('err','Gagal menyimpan: '+e.message+'. Dicoba lagi otomatis.');clearTimeout(saveT);if(e.status!==401&&e.status!==400)saveT=setTimeout(flush,10000);else pending={};return}
   saving=false;nPending()?queue():connAdmin()}
 function put(t){if(!me.admin)return;tasks[t.id]=t;pending[t.id]=t;render();queue()}
+function putMany(a){if(!me.admin||!a.length)return;for(const t of a){tasks[t.id]=t;pending[t.id]=t}render();queue()}
+function move(id,dir){if(!me.admin)return viewOnly();const t=tasks[id];if(!t)return;const l=seq(t.date,t.person),i=l.findIndex(x=>x.id===id),j=i+dir;if(j<0||j>=l.length)return;
+  [l[i],l[j]]=[l[j],l[i]];putMany(renum(l))}
 function del(id){if(!me.admin)return;delete tasks[id];pending[id]=null;render();queue()}
 const viewOnly=()=>toast('Mode pantau: hanya admin yang bisa mengubah rencana');
 
 function toggle(id,tyArg){if(!me.admin)return viewOnly();if(!sel.person)return toast('Tambahkan personel dulu lewat "Atur tim"');
   const ty=tyArg||sel.type,key=sel.date+'_'+ty+'_'+id,ex=tasks[key];
-  if(ex){if(ex.person!==sel.person)return put({...ex,person:sel.person,ts:Date.now()});if(ex.status==='rencana')return del(key);return toast(id+' sudah dilaporkan. Ubah statusnya di daftar jadwal')}
+  const nx=()=>{const l=seq(sel.date,sel.person).filter(t=>t.id!==key);return[...renum(l),l.length+1]};
+  if(ex){if(ex.person!==sel.person){const[...ch]=nx(),o=ch.pop();return putMany([...ch,{...ex,person:sel.person,ord:o,ts:Date.now()}])}if(ex.status==='rencana')return del(key);return toast(id+' sudah dilaporkan. Ubah statusnya di daftar jadwal')}
   const st=stateOf(ty,id);if(st.s==='selesai')return toast(`${id} sudah selesai ${TY[ty].toLowerCase()} (${fmtShort(st.t.date)})`);
-  put({id:key,date:sel.date,type:ty,target:id,person:sel.person,status:'rencana',note:'',ts:Date.now()});
+  {const ch=nx(),o=ch.pop();putMany([...ch,{id:key,date:sel.date,type:ty,target:id,person:sel.person,status:'rencana',note:'',ord:o,ts:Date.now()}])}
   if(ty==='ukur'&&!installed(id))toast(`Catatan: ${id} belum tercatat terpasang`)}
 function setSt(id,v){if(!me.admin)return viewOnly();const t=tasks[id];if(t)put({...t,status:t.status===v?'rencana':v,ts:Date.now()})}
 function resch(id){if(!me.admin)return viewOnly();const t=tasks[id];if(!t)return;const tm=addDays(today(),1);const d=sel.date>t.date?sel.date:(tm>t.date?tm:addDays(t.date,1));const nid=d+'_'+t.type+'_'+t.target;
-  if(tasks[nid])return toast(`${t.target} sudah ada di jadwal ${fmtShort(d)}`);put({...t,id:nid,date:d,status:'rencana',note:'',ts:Date.now()});toast(`${t.target} dijadwalkan ulang ke ${fmtLong(d)}`)}
+  if(tasks[nid])return toast(`${t.target} sudah ada di jadwal ${fmtShort(d)}`);put({...t,id:nid,date:d,status:'rencana',note:'',ord:seq(d,t.person).length+1,ts:Date.now()});toast(`${t.target} dijadwalkan ulang ke ${fmtLong(d)}`)}
 function setDate(d){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;sel.date=d;$('#copyBox').hidden=true;render()}
 
 /* ---------- loading ---------- */
@@ -496,13 +564,13 @@ async function poll(){clearTimeout(pollT);if(!document.hidden&&!PE){if(P&&!savin
 
 /* ---------- routing ---------- */
 function route(){if(PE)endEdit(true);const m=location.hash.match(/^#\/p\/([\w-]+)/);
-  if(m){if(!P||P.project.id!==m[1]){P=null;G=null;tasks={};pending={};$('#home').hidden=true;$('#proj').hidden=false;setConn('','Memuat project…')}loadProject(m[1])}
+  if(m){if(!P||P.project.id!==m[1]){P=null;G=null;tasks={};pending={};FIN=null;finPid=null;finReset();setTab('prog');$('#home').hidden=true;$('#proj').hidden=false;setConn('','Memuat project…')}loadProject(m[1])}
   else{P=null;G=null;showHome();loadList()}}
 function showHome(){if(PE)endEdit(true);document.body.classList.add('home');$('#home').hidden=false;$('#proj').hidden=true;$('#dnav').hidden=true;$('#bEdit').hidden=true;$('#bPts').hidden=true;$('#crumb2').textContent='';$('#title').textContent='Monitoring rencana & progres survei foto udara';$('#sub').textContent='Jadwal harian tim, peta kerja, dan realisasi pemasangan, pengukuran CP/BM serta terbang per grid untuk setiap project.';renderSel();renderHome();document.title='Track Survei · Altimetri Spasial Teknologi'}
 function showProject(){document.body.classList.remove('home');$('#home').hidden=true;$('#proj').hidden=false;$('#dnav').hidden=false;$('#bEdit').hidden=!me.admin;$('#bPts').hidden=!me.admin;$('#crumb2').textContent=' / Project';
   const p=P.project,c=p.counts||{};$('#title').textContent=p.name;
   $('#sub').textContent=[p.client,c.gridN?c.gridN+' grid terbang':'',c.cp?c.cp+' CP':'',c.bm?c.bm+' BM':'',c.cors&&c.cors.length?'CORS '+c.cors.join(', '):''].filter(Boolean).join(' · ');
-  document.title=p.name+' · Track Survei Altimetri';renderSel();render()}
+  document.title=p.name+' · Track Survei Altimetri';renderSel();render();if(view==='fin')$('#dnav').hidden=true}
 function renderSel(){const s=$('#projSel');const cur=P?P.project.id:'';
   s.innerHTML=`<option value="">Semua project</option>`+projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+(P&&!projects.some(p=>p.id===cur)?`<option value="${esc(cur)}">${esc(P.project.name)}</option>`:'');s.value=cur}
 
@@ -544,16 +612,17 @@ function renderPlanner(){const l=tasksOn(sel.date),adm=me.admin;
     let tip=id+': '+stText(st);if(ty==='terbang')tip+=` · ${G.GB[id].ha.toFixed(0)} ha`;else if(ty==='ukur'&&!installed(id))tip+=' · belum tercatat terpasang';
     return `<button class="tb ${st.s} ${st.on?'hari':''}" ${sty} data-act="tgt" data-v="${esc(id)}" title="${esc(tip)}">${esc(id)}<small>${sub}</small></button>`}).join('')}</div>`).join('')}
 function badge(t){const lw=t.status==='rencana'&&t.date<today();return `<span class="badge b-${lw?'lewat':t.status}">${lw?'Belum dilaporkan':ST[t.status]}</span>`}
-function rowDay(t){const g=t.type==='terbang',gb=G.GB[t.target],pb=G.PB[t.target];if(!(g?gb:pb))return'';
+function rowDay(t,i,l){const g=t.type==='terbang',gb=G.GB[t.target],pb=G.PB[t.target];if(!(g?gb:pb))return'';const n=l.length;
   const info=g?`${gb.ha.toFixed(0)} ha`:`${pb.y.toFixed(5)}, ${pb.x.toFixed(5)}`;
   const warn=t.type==='ukur'&&!installed(t.target)?'<em class="warn">belum tercatat terpasang</em>':'';const base=t.type==='ukur'&&pb&&pb.k==='BM'&&G.CORS.length?`<span class="info">baseline ke ${esc(G.CORS[0].id)}</span>`:'';
-  const head=`<li class="task s-${t.status}"><div class="tt"><span class="ty">${TY[t.type]}</span><b>${esc(t.target)}</b><span class="info">${info}</span>${base}${warn}</div>`;
+  const oc=me.admin&&n>1?`<span class="ordc"><button data-act="mv" data-id="${esc(t.id)}" data-v="-1" ${i?'':'disabled'} aria-label="Naikkan urutan ${esc(t.target)}">▲</button><b>${i+1}</b><button data-act="mv" data-id="${esc(t.id)}" data-v="1" ${i<n-1?'':'disabled'} aria-label="Turunkan urutan ${esc(t.target)}">▼</button></span>`:`<span class="ordc"><b>${i+1}</b></span>`;
+  const head=`<li class="task s-${t.status}">${oc}<div class="tt"><span class="ty">${TY[t.type]}</span><b>${esc(t.target)}</b><span class="info">${info}</span>${base}${warn}</div>`;
   if(!me.admin)return head+`<div>${badge(t)}</div>${t.note?`<p class="vnote">${esc(t.note)}</p>`:''}</li>`;
   return head+`<div class="acts"><button class="ok ${t.status==='selesai'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="selesai" aria-pressed="${t.status==='selesai'}">Terlaksana</button><button class="no ${t.status==='tidak'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="tidak" aria-pressed="${t.status==='tidak'}">Tidak</button>${t.status==='rencana'?`<button class="x" data-act="del" data-id="${esc(t.id)}" aria-label="Hapus ${esc(t.target)}">×</button>`:''}</div>
   <input class="note" data-note="${esc(t.id)}" maxlength="300" placeholder="Catatan lapangan (opsional)" value="${esc(t.note||'')}" aria-label="Catatan ${esc(t.target)}"></li>`}
 function renderDay(){const a=document.activeElement,nid=a&&a.dataset&&a.dataset.note,val=nid?a.value:'',ss=nid?a.selectionStart:0;const l=tasksOn(sel.date);
   const ids=[...new Set([...activeTeam().map(p=>p.id),...l.map(t=>t.person)])];
-  $('#day').innerHTML=ids.length?ids.map(id=>{const ts=l.filter(t=>t.person===id).sort(cmpTask),p=person(id);return `<section class="pday" style="--c:${p.color}"><h3><b class="dot"></b>${esc(p.name)}<span>${ts.length} tugas</span></h3>${ts.length?'<ul>'+ts.map(rowDay).join('')+'</ul>':`<p class="empty">${me.admin?'Belum ada tugas. Pilih personel ini lalu klik target di peta.':'Belum ada tugas.'}</p>`}</section>`}).join(''):'<p class="empty">Belum ada personel.</p>';
+  $('#day').innerHTML=ids.length?ids.map(id=>{const ts=l.filter(t=>t.person===id).sort(cmpOrd),p=person(id);return `<section class="pday" style="--c:${p.color}"><h3><b class="dot"></b>${esc(p.name)}<span>${ts.length} tugas</span></h3>${ts.length?'<ul>'+ts.map(rowDay).join('')+'</ul>'+(me.admin&&ts.length>1?'<p class="ks ordh">Urutan kerja: geser dengan ▲▼</p>':''):`<p class="empty">${me.admin?'Belum ada tugas. Pilih personel ini lalu klik target di peta.':'Belum ada tugas.'}</p>`}</section>`}).join(''):'<p class="empty">Belum ada personel.</p>';
   if(nid){const n=document.querySelector(`[data-note="${CSS.escape(nid)}"]`);if(n){n.value=val;n.focus();try{n.setSelectionRange(ss,ss)}catch(e){}}}}
 function renderTrack(){const td=today(),all=Object.values(tasks),adm=me.admin;
   const ds=[...new Set(all.map(t=>t.date))].sort();const by=d=>all.filter(t=>t.date===d);const mx=Math.max(1,...ds.map(d=>by(d).length));
@@ -691,7 +760,7 @@ $('#fTeam').addEventListener('submit',async e=>{e.preventDefault();if(!tmDraft.s
     if(!activeTeam().some(p=>p.id===sel.person))sel.person=activeTeam()[0]?.id||null;$('#dTeam').close();toast('Tim disimpan');render();loadList()}
   catch(x){$('#tErr').textContent=x.message;$('#tErr').hidden=false}});
 
-function applyAdmin(){document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.admin;$('#bEdit').hidden=!me.admin||!P;$('#bPts').hidden=!me.admin||!P;if(!me.admin&&PE)endEdit(true);$('#bLogout').textContent='Keluar ('+(me.user||'')+')';connNow();if(P)render();else renderHome()}
+function applyAdmin(){if(!me.admin&&view==='fin'){FIN=null;finPid=null;setTab('prog')}document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.admin;$('#bEdit').hidden=!me.admin||!P;$('#bPts').hidden=!me.admin||!P;if(!me.admin&&PE)endEdit(true);$('#bLogout').textContent='Keluar ('+(me.user||'')+')';connNow();if(P)render();else renderHome()}
 
 /* ---------- point editor (admin) ---------- */
 let PE=null;
@@ -741,7 +810,7 @@ $('#peSave').addEventListener('click',async()=>{if(!PE)return;const err=m=>{$('#
 
 /* ---------- exports ---------- */
 function dayText(){const l=tasksOn(sel.date);let o=`*Jadwal survei foto udara*\n${P.project.name}\n${fmtLong(sel.date)}\n`;
-  [...new Set(l.map(t=>t.person))].forEach(i=>{const ts=l.filter(t=>t.person===i);o+=`\n*${pname(i)}*\n`;TORD.forEach(ty=>{const ids=ts.filter(t=>t.type===ty).map(t=>t.target).sort(nat);if(ids.length)o+=`• ${TY[ty]}: ${ids.join(', ')}\n`})});
+  [...new Set(l.map(t=>t.person))].forEach(i=>{o+=`\n*${pname(i)}* (urutan kerja)\n`;seq(sel.date,i).forEach((t,k)=>{o+=`${k+1}. ${TY[t.type]} ${t.target}\n`})});
   return l.length?o:o+'\nBelum ada tugas.'}
 async function copyText(){const t=dayText();try{await navigator.clipboard.writeText(t);toast('Jadwal disalin, siap ditempel ke grup')}catch(e){const b=$('#copyBox');b.hidden=false;b.value=t;b.focus();b.select();toast('Salin manual dari kotak teks')}}
 const cv=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
@@ -752,7 +821,7 @@ const HDR=['Tanggal','Personel','Tugas','Target','Jenis','Lintang','Bujur','Stat
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'project';
 function save(fn,data){const ty=/\.csv$/.test(fn)?'text/csv;charset=utf-8':/\.svg$/.test(fn)?'image/svg+xml':'application/octet-stream';const b=data instanceof Blob?data:new Blob([data],{type:ty});
   const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Diunduh: '+fn)}
-function csvDay(){const l=tasksOn(sel.date).sort((a,b)=>nat(a.person,b.person)||cmpTask(a,b));if(!l.length)return toast('Belum ada tugas di tanggal ini');save(`jadwal-${slug(P.project.name)}-${sel.date}.csv`,csv([HDR,...l.map(trow)]))}
+function csvDay(){const om=ordMap(sel.date),l=tasksOn(sel.date).sort((a,b)=>nat(pname(a.person),pname(b.person))||om[a.id]-om[b.id]);if(!l.length)return toast('Belum ada tugas di tanggal ini');save(`jadwal-${slug(P.project.name)}-${sel.date}.csv`,csv([['Urutan',...HDR],...l.map(t=>[om[t.id],...trow(t)])]))}
 function csvAll(){const l=Object.values(tasks).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:nat(a.person,b.person)||cmpTask(a,b));if(!l.length)return toast('Belum ada tugas');save(`progres-${slug(P.project.name)}-${today()}.csv`,csv([HDR,...l.map(trow)]))}
 function wrapT(s,n){const w=s.split(' '),o=[];let c='';for(const x of w){if((c+' '+x).trim().length>n&&c){o.push(c);c='    '+x}else c=(c+' '+x).trim()}if(c)o.push(c);return o}
 let logoData=null;async function logoUri(){if(logoData)return logoData;try{const b=await (await fetch('assets/altimetri-logo.png')).blob();logoData=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){logoData=''}return logoData}
@@ -767,7 +836,7 @@ const dms=(v,ax)=>{const h=ax==='x'?(v>=0?'BT':'BB'):(v>=0?'LU':'LS');v=Math.abs
 const niceStep=span=>{for(const v of[.0005,.001,.002,.0025,.005,.01,.02,.025,.05,.1,.2,.25,.5,1,2])if(span/v<=6)return v;return 5};
 const fmtLen=m=>m>=1000?(m/1000).toLocaleString('id-ID')+' km':Math.round(m)+' m';
 async function buildSheet(){
-  const W=3508,H=2480,MX=110,MY=110,MW=2400,MH=2260,PX=2570,PW=W-110-2570,d=sel.date,l=tasksOn(d).sort(cmpTask);
+  const W=3508,H=2480,MX=110,MY=110,MW=2400,MH=2260,PX=2570,PW=W-110-2570,d=sel.date,l=tasksOn(d).sort(cmpOrd),om=ordMap(d);
   const T=TILE[curBase]||TILE['Citra satelit (Esri)'];
   const ll=[...G.geo.aoi,...G.GR.flatMap(g=>g.c0),...G.PTS.map(p=>[p.x,p.y])];
   const x0=Math.min(...ll.map(c=>c[0])),x1=Math.max(...ll.map(c=>c[0])),y0=Math.min(...ll.map(c=>c[1])),y1=Math.max(...ll.map(c=>c[1]));
@@ -804,13 +873,13 @@ async function buildSheet(){
   // grids
   m+=G.GR.map(g=>{const t=gt[g.id],st=stateOf('terbang',g.id),pc=t?pcol(t.person):null,c=SC[st.s];
     const sty=pc?`fill="${pc}" fill-opacity=".38" stroke="${pc}" stroke-width="6"`:st.s==='selesai'?`fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="3"`:st.s==='belum'?`fill="none" stroke="${dark?'#ffffff':'#56607e'}" stroke-opacity=".9" stroke-width="2"`:`fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="3"${st.s==='tidak'?' stroke-dasharray="12 8"':''}`;
-    const[cx,cy]=PJ(g.ll[1],g.ll[0]);return `<path d="${path(g.c0)}" ${sty}/>`+txt(cx,cy+11,g.id,pc?34:26,pc?700:500)}).join('');
+    const[cx,cy]=PJ(g.ll[1],g.ll[0]);return `<path d="${path(g.c0)}" ${sty}/>`+txt(cx,cy+11,t?`${om[t.id]}. ${g.id}`:g.id,pc?34:26,pc?700:500)}).join('');
   if(G.geo.aoi.length)m+=`<path d="${path(G.geo.aoi)}" fill="none" stroke="#ffffff" stroke-width="8" stroke-opacity=".8"/><path d="${path(G.geo.aoi)}" fill="none" stroke="#e11d48" stroke-width="4.5" stroke-dasharray="18 10"/>`;
   m+=G.geo.lines.map(ln=>`<path d="${path(ln.c).slice(0,-1)}" fill="none" stroke="${dark?'#ffffff':'#1d2b71'}" stroke-width="2.5" stroke-dasharray="14 9" opacity=".85"/>`).join('');
   // points
   m+=G.PTS.map(p=>{const ts=pt[p.id],[x,y]=PJ(p.x,p.y);
     if(ts){const r=15,c=pcol(ts[0].person),sh=p.k==='BM'?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"`:`<circle cx="${x}" cy="${y}" r="${r}"`;
-      return `${sh} fill="${c}" stroke="#ffffff" stroke-width="4"/>`+txt(x+r+10,y+11,`${p.id} (${ts.map(t=>t.type==='pasang'?'P':'U').join('+')})`,32,700,'start')}
+      return `${sh} fill="${c}" stroke="#ffffff" stroke-width="4"/>`+txt(x+r+10,y+11,`${ts.map(t=>om[t.id]).join(',')}. ${p.id} (${ts.map(t=>t.type==='pasang'?'P':'U').join('+')})`,32,700,'start')}
     const sp=stateOf('pasang',p.id).s,su=stateOf('ukur',p.id).s,a=sp==='belum'?'#ffffff':SC[sp],b=su==='belum'?'#ffffff':SC[su],r=10;
     const half=p.k==='BM'?`<rect x="${x-r}" y="${y-r}" width="${r}" height="${2*r}" fill="${a}"/><rect x="${x}" y="${y-r}" width="${r}" height="${2*r}" fill="${b}"/><rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" fill="none" stroke="#101a3f" stroke-width="2.5"/>`
       :`<path d="M${x} ${y-r}A${r} ${r} 0 0 0 ${x} ${y+r}Z" fill="${a}"/><path d="M${x} ${y-r}A${r} ${r} 0 0 1 ${x} ${y+r}Z" fill="${b}"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#101a3f" stroke-width="2.5"/>`;
@@ -843,7 +912,7 @@ async function buildSheet(){
   const sq=(f,st,dash='')=>`<rect x="0" y="-14" width="46" height="26" fill="${f}" stroke="${st}" stroke-width="3" ${dash}/>`;
   row(sq('none','#56607e'),'Grid terbang belum dikerjakan');row(sq(SC.rencana+'40',SC.rencana),'Grid terbang terjadwal hari lain');row(sq(SC.selesai+'5a',SC.selesai),'Grid terbang selesai');row(sq(SC.tidak+'30',SC.tidak,'stroke-dasharray="8 5"'),'Grid terbang tidak terlaksana');
   row(sq('#1f5fd160','#1f5fd1').replace('stroke-width="3"','stroke-width="6"'),'Jadwal terbang tanggal ini (warna personel)');
-  row(`<circle cx="23" cy="0" r="12" fill="#e0115f" stroke="#fff" stroke-width="3"/>`,'CP/BM dijadwalkan tanggal ini (P/U)');
+  row(`<circle cx="23" cy="0" r="12" fill="#e0115f" stroke="#fff" stroke-width="3"/>`,'CP/BM tanggal ini: nomor urut, P pasang, U ukur');
   row(`<path d="M23 -12A12 12 0 0 0 23 12Z" fill="${SC.selesai}"/><path d="M23 -12A12 12 0 0 1 23 12Z" fill="${SC.rencana}"/><circle cx="23" cy="0" r="12" fill="none" stroke="#101a3f" stroke-width="2.5"/>`,'Titik CP: kiri pemasangan, kanan pengukuran');
   row(`<rect x="12" y="-11" width="22" height="22" fill="#fff" stroke="#101a3f" stroke-width="2.5"/>`,'Titik BM (benchmark)');
   row(`<path d="M23 -14L36 10L10 10Z" fill="#101a3f"/>`,'Stasiun CORS');
@@ -852,12 +921,12 @@ async function buildSheet(){
   lgd+=`<text x="${PX+40}" y="${ly+6}" font-size="20" fill="#5a6585">Warna status: abu-abu belum · oranye rencana · hijau selesai · merah tidak</text>`;ly+=30;
   r+=box(ly-y+10,lgd);
   // crew + tasks (fills remaining space)
-  const infoH=300,avail=H-110-infoH-y;let py=y+48,crew=`<text x="${PX+30}" y="${py}" font-size="28" font-weight="700" fill="#1d2b71">PEMBAGIAN TUGAS · ${l.length} tugas</text>`;py+=46;
+  const infoH=300,avail=H-110-infoH-y;let py=y+48,crew=`<text x="${PX+30}" y="${py}" font-size="28" font-weight="700" fill="#1d2b71">PEMBAGIAN TUGAS · ${l.length} tugas</text><text x="${PX+30}" y="${py+32}" font-size="19" fill="#5a6585">Urutan kerja per personel · P pasang · U ukur · T terbang</text>`;py+=80;
   const pids=[...new Set([...activeTeam().map(q=>q.id),...l.map(t=>t.person)])];let cut=0;
   for(const i of pids){const ts=l.filter(t=>t.person===i);if(py>y+avail-40){cut++;continue}
     crew+=`<circle cx="${PX+44}" cy="${py-9}" r="11" fill="${pcol(i)}"/><text x="${PX+66}" y="${py}" font-size="25" font-weight="700" fill="#101a3f">${esc(pname(i))}</text>`;py+=34;
     if(!ts.length){crew+=`<text x="${PX+66}" y="${py}" font-size="21" fill="#5a6585">Tidak ada tugas</text>`;py+=36;continue}
-    for(const ty2 of TORD){const ids=ts.filter(t=>t.type===ty2).map(t=>t.target);if(!ids.length)continue;for(const x of wrapT(TY[ty2]+': '+ids.join(', '),52)){if(py>y+avail-20){cut++;break}crew+=`<text x="${PX+66}" y="${py}" font-size="21" fill="#101a3f" xml:space="preserve">${esc(x)}</text>`;py+=30}}py+=12}
+    for(const x of wrapT('Urutan: '+ts.sort(cmpOrd).map(t=>`${om[t.id]}.\u00a0${t.target}\u00a0(${t.type==='pasang'?'P':t.type==='ukur'?'U':'T'})`).join(', '),52)){if(py>y+avail-20){cut++;break}crew+=`<text x="${PX+66}" y="${py}" font-size="21" fill="#101a3f" xml:space="preserve">${esc(x)}</text>`;py+=30}py+=12}
   if(cut)crew+=`<text x="${PX+30}" y="${y+avail-14}" font-size="20" fill="#dc2626">Sebagian daftar tidak muat, lihat CSV jadwal</text>`;
   r+=box(avail,crew);
   // info block
@@ -909,9 +978,47 @@ function geoPdf(jpg,sh){const enc=new TextEncoder(),parts=[],off=[];let len=0;
   push(`trailer\n<< /Size 9 /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   const out=new Uint8Array(len);let p=0;for(const b of parts){out.set(b,p);p+=b.length}return out}
 
+/* ---------- finance (admin only) ---------- */
+let view='prog',FIN=null,finEdit=null,finPid=null;
+const rp=n=>'Rp '+Math.round(n||0).toLocaleString('id-ID');
+const okUrl=u=>/^https:\/\//i.test(u||'');
+function setTab(v){if(v==='fin'&&!me.admin)v='prog';view=v;$('#vProg').hidden=v!=='prog';$('#vFin').hidden=v!=='fin';$('#dnav').hidden=v==='fin'||!P;
+  document.querySelectorAll('#ptabs button').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);b.setAttribute('aria-pressed',b.dataset.v===v)});
+  if(v==='fin'){if(!FIN||finPid!==P.project.id)loadFin();else renderFin()}else if(map)setTimeout(()=>map.invalidateSize({pan:false}),0)}
+async function loadFin(){const pid=P.project.id;FIN=null;finPid=pid;renderFin();try{const r=await api('finance?id='+encodeURIComponent(pid));if(finPid===pid){FIN=r.fin;renderFin()}}catch(e){toast('Gagal memuat keuangan: '+e.message);if(e.status===401)setTab('prog')}}
+async function saveFin(next,msg){const pid=finPid;try{const r=await api('finance?id='+encodeURIComponent(pid),{method:'PUT',body:{...next,rev:FIN.rev||0}});if(finPid===pid){FIN=r.fin;renderFin()}toast(msg||'Keuangan disimpan');return true}
+  catch(e){if(e.status===409){toast(e.message);await loadFin()}else{$('#fErr').textContent=e.message;$('#fErr').hidden=false}return false}}
+function renderFin(){if(view!=='fin')return;const f=FIN,it=f?f.items:[];
+  $('#fFolder').value=f?f.folder||'':'';$('#fFolderGo').hidden=!(f&&okUrl(f.folder));if(f&&okUrl(f.folder))$('#fFolderGo').href=f.folder;
+  if(!$('#fDate').value)$('#fDate').value=today();
+  const inn=it.filter(x=>x.kind==='masuk').reduce((a,x)=>a+x.amount,0),out=it.filter(x=>x.kind==='keluar').reduce((a,x)=>a+x.amount,0);
+  const cats={};it.filter(x=>x.kind==='keluar').forEach(x=>{const k=x.cat||'Tanpa kategori';cats[k]=(cats[k]||0)+x.amount});const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('#fKpi').innerHTML=!f?'<p class="empty">Memuat…</p>':`<div style="--kc:#127a3e"><div class="kl">Pemasukan</div><div class="kv" style="font-size:clamp(22px,3vw,30px)">${rp(inn)}</div><div class="ks">${it.filter(x=>x.kind==='masuk').length} catatan</div></div>
+    <div style="--kc:#b42318"><div class="kl">Pengeluaran</div><div class="kv" style="font-size:clamp(22px,3vw,30px)">${rp(out)}</div><div class="ks">${it.filter(x=>x.kind==='keluar').length} catatan</div></div>
+    <div style="--kc:var(--navy)"><div class="kl">Saldo</div><div class="kv" style="font-size:clamp(22px,3vw,30px);color:${inn-out<0?'#b42318':'inherit'}">${inn-out<0?'− ':''}${rp(Math.abs(inn-out))}</div><div class="ks">pemasukan dikurangi pengeluaran</div></div>
+    <div style="--kc:var(--teal,#2a9d8f)"><div class="kl">Pengeluaran terbesar</div>${top.length?top.map(([k,v])=>`<div class="ks"><b>${esc(k)}</b> ${rp(v)}</div>`).join(''):'<div class="ks">Belum ada</div>'}</div>`;
+  const fl=$('#fFlt').value,rows=it.filter(x=>!fl||x.kind===fl).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  $('#fTable').innerHTML=!f?'':rows.length?'<thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th class="n">Jumlah</th><th>Bukti</th><th></th></tr></thead><tbody>'+rows.map(x=>`<tr><td data-l="Tanggal">${esc(fmtShort(x.date))}</td><td data-l="Jenis"><span class="fk ${x.kind}">${x.kind==='masuk'?'Pemasukan':'Pengeluaran'}</span></td><td data-l="Kategori">${esc(x.cat||'–')}</td><td data-l="Keterangan">${esc(x.desc)}</td><td data-l="Jumlah" class="n">${rp(x.amount)}</td><td data-l="Bukti">${okUrl(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Buka Drive ↗</a>`:'<span class="ks">–</span>'}</td><td><span class="fact"><button data-act="finedit" data-id="${esc(x.id)}">Ubah</button><button data-act="findel" data-id="${esc(x.id)}" aria-label="Hapus ${esc(x.desc)}">Hapus</button></span></td></tr>`).join('')+'</tbody>':`<tbody><tr><td><p class="empty">${it.length?'Tidak ada catatan untuk saringan ini.':'Belum ada catatan keuangan.'}</p></td></tr></tbody>`;
+  $('#fFoot').textContent=f&&f.updated?`Terakhir diubah ${new Date(f.updated).toLocaleString('id-ID')} oleh ${f.by||'admin'}`:''}
+function finReset(){finEdit=null;$('#fForm').reset();$('#fDate').value=today();$('#fFormT').textContent='Tambah catatan';$('#fSave').textContent='Tambah';$('#fCancel').hidden=true;$('#fErr').hidden=true}
+$('#fAmt').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');e.target.value=d?(+d).toLocaleString('id-ID'):''});
+$('#fForm').addEventListener('submit',async e=>{e.preventDefault();if(!FIN)return;$('#fErr').hidden=true;const link=$('#fLink').value.trim();
+  if(link&&!okUrl(link)){$('#fErr').textContent='Link harus diawali https://';$('#fErr').hidden=false;return}
+  const x={id:finEdit||Math.random().toString(36).slice(2,10),date:$('#fDate').value,kind:$('#fKind').value,cat:$('#fCat').value.trim(),desc:$('#fDesc').value.trim(),amount:+$('#fAmt').value.replace(/\D/g,'')||0,link};
+  const items=finEdit?FIN.items.map(y=>y.id===finEdit?x:y):[...FIN.items,x];const b=$('#fSave');b.disabled=true;
+  if(await saveFin({...FIN,items},finEdit?'Catatan diperbarui':'Catatan ditambahkan'))finReset();b.disabled=false});
+$('#fCancel').addEventListener('click',finReset);
+$('#fFlt').addEventListener('change',renderFin);
+$('#fFolder').addEventListener('change',async e=>{if(!FIN)return;const v=e.target.value.trim();if(v&&!okUrl(v))return toast('Link folder harus diawali https://');if(v!==(FIN.folder||''))await saveFin({...FIN,folder:v},'Link folder disimpan')});
+function finEditStart(id){const x=FIN&&FIN.items.find(y=>y.id===id);if(!x)return;finEdit=id;$('#fDate').value=x.date;$('#fKind').value=x.kind;$('#fCat').value=x.cat;$('#fDesc').value=x.desc;$('#fAmt').value=x.amount?x.amount.toLocaleString('id-ID'):'';$('#fLink').value=x.link;
+  $('#fFormT').textContent='Ubah catatan';$('#fSave').textContent='Simpan perubahan';$('#fCancel').hidden=false;$('#fForm').scrollIntoView({behavior:'smooth',block:'center'});$('#fDesc').focus()}
+async function finDel(id){const x=FIN&&FIN.items.find(y=>y.id===id);if(!x||!confirm(`Hapus catatan "${x.desc}" (${rp(x.amount)})?`))return;if(finEdit===id)finReset();await saveFin({...FIN,items:FIN.items.filter(y=>y.id!==id)},'Catatan dihapus')}
+function finCsv(){if(!FIN||!FIN.items.length)return toast('Belum ada catatan');const l=[...FIN.items].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  save(`keuangan-${slug(P.project.name)}-${today()}.csv`,csv([['Tanggal','Jenis','Kategori','Keterangan','Jumlah (Rp)','Link Drive'],...l.map(x=>[x.date,x.kind==='masuk'?'Pemasukan':'Pengeluaran',x.cat,x.desc,x.amount,x.link])]))}
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
-  switch(a){case'person':sel.person=v;render();break;case'type':sel.type=v;savePref();render();break;case'tgt':toggle(v);break;case'st':setSt(id,v);break;case'del':del(id);break;case'resch':resch(id);break;
+  switch(a){case'person':sel.person=v;render();break;case'type':sel.type=v;savePref();render();break;case'tgt':toggle(v);break;case'st':setSt(id,v);break;case'mv':move(id,+v);break;case'tab':setTab(v);break;case'finedit':finEditStart(id);break;case'findel':finDel(id);break;case'fincsv':finCsv();break;case'del':del(id);break;case'resch':resch(id);break;
   case'date':setDate(v);break;case'prev':setDate(addDays(sel.date,-1));break;case'next':setDate(addDays(sel.date,1));break;case'tomorrow':setDate(addDays(today(),1));break;case'flt':sel.filter=v;renderTrack();break;
   case'copy':copyText();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'geopdf':geopdf();break;
   case'refresh':P?loadProject(P.project.id,true):loadList();break;case'login':openLogin();break;

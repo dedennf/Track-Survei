@@ -126,9 +126,23 @@ export function cleanLogo(v) {
   if (s.length > 400000) throw new HttpError(400, 'Logo terlalu besar (maks. sekitar 300 KB)');
   return s;
 }
+// Project finance (admin only): a Drive folder link and entries that point to Drive, no receipts stored here.
+const url = v => { const s = str(v, 600); if (!s) return ''; let u; try { u = new URL(s); } catch { throw new HttpError(400, 'Link tidak valid: ' + s.slice(0, 60)); } if (u.protocol !== 'https:') throw new HttpError(400, 'Link harus diawali https://'); return u.href; };
+export const FIN_KIND = ['keluar', 'masuk'];
+export function cleanFin(b) {
+  b = b && typeof b === 'object' ? b : {};
+  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 2000).map(v => {
+    if (!v || typeof v !== 'object') return null;
+    const date = str(v.date, 10), amt = Math.round(Number(v.amount) || 0);
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return null;
+    return { id: str(v.id, 16).replace(/[^\w-]/g, '') || crypto.randomBytes(4).toString('hex'), date, kind: FIN_KIND.includes(v.kind) ? v.kind : 'keluar', cat: str(v.cat, 40), desc: str(v.desc, 200), amount: Math.max(0, Math.min(1e13, amt)), link: url(v.link) };
+  }).filter(Boolean);
+  return { folder: url(b.folder), note: str(b.note, 1000), items };
+}
 export function cleanTask(v, targets) {
   if (!v || typeof v !== 'object') return null;
   const t = { date: str(v.date, 10), type: str(v.type, 10), target: tid(v.target), person: str(v.person, 12), status: str(v.status, 10), note: str(v.note, 300), ts: Date.now() };
+  const o = Number(v.ord); if (Number.isFinite(o) && o >= 1) t.ord = Math.min(9999, Math.round(o));
   if (!/^\d{4}-\d\d-\d\d$/.test(t.date) || !TYPES.includes(t.type) || !STATUS.includes(t.status) || !t.person) return null;
   if (!(t.type === 'terbang' ? targets.grids : targets.pts).has(t.target)) return null;
   t.id = t.date + '_' + t.type + '_' + t.target;

@@ -2,7 +2,8 @@
 // The Upstash token is only used here on the server, never sent to the browser.
 // Keys: tsv:projects (hash id -> project JSON), tsv:geo:<id> (KML geometry JSON),
 //       tsv:tasks:<id> (hash taskId -> task JSON), tsv:login:<ip> (login attempt counter),
-//       tsv:logo:<id> (map sheet logo as a data URI, loaded only when exporting).
+//       tsv:logo:<id> (map sheet logo as a data URI, loaded only when exporting),
+//       tsv:fin:<id> (project finance JSON, admin only).
 
 const R_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
 const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
@@ -26,7 +27,7 @@ async function pipe(cmds) {
 const one = async (...c) => (await pipe([c]))[0];
 const hvals = a => { const o = []; if (Array.isArray(a)) for (let i = 1; i < a.length; i += 2) o.push(a[i]); else if (a) o.push(...Object.values(a)); return o; };
 const pj = s => { try { return JSON.parse(s); } catch { return null; } };
-const K = { projects: 'tsv:projects', geo: id => 'tsv:geo:' + id, tasks: id => 'tsv:tasks:' + id, login: ip => 'tsv:login:' + ip, logo: id => 'tsv:logo:' + id };
+const K = { projects: 'tsv:projects', geo: id => 'tsv:geo:' + id, tasks: id => 'tsv:tasks:' + id, login: ip => 'tsv:login:' + ip, logo: id => 'tsv:logo:' + id, fin: id => 'tsv:fin:' + id };
 
 const redis = {
   async listProjects() { return hvals(await one('HGETALL', K.projects)).map(pj).filter(Boolean); },
@@ -40,7 +41,9 @@ const redis = {
   async getTasks(id) { return hvals(await one('HGETALL', K.tasks(id))).map(pj).filter(Boolean); },
   async saveProject(p) { await one('HSET', K.projects, p.id, JSON.stringify(p)); },
   async saveGeo(id, geo) { await one('SET', K.geo(id), JSON.stringify(geo)); },
-  async deleteProject(id) { await pipe([['HDEL', K.projects, id], ['DEL', K.geo(id), K.tasks(id), K.logo(id)]]); },
+  async deleteProject(id) { await pipe([['HDEL', K.projects, id], ['DEL', K.geo(id), K.tasks(id), K.logo(id), K.fin(id)]]); },
+  async getFin(id) { return pj(await one('GET', K.fin(id))); },
+  async saveFin(id, f) { await one('SET', K.fin(id), JSON.stringify(f)); },
   async getLogo(id) { return (await one('GET', K.logo(id))) || ''; },
   async saveLogo(id, v) { await (v ? one('SET', K.logo(id), v) : one('DEL', K.logo(id))); },
   async upsertTasks(id, list) { if (list.length) await one('HSET', K.tasks(id), ...list.flatMap(t => [t.id, JSON.stringify(t)])); },
@@ -50,7 +53,7 @@ const redis = {
 };
 
 /* ---------- memory (local dev only) ---------- */
-const M = globalThis.__tsvMem || (globalThis.__tsvMem = { projects: new Map(), geo: new Map(), tasks: new Map(), login: new Map(), logo: new Map() });
+const M = globalThis.__tsvMem || (globalThis.__tsvMem = { projects: new Map(), geo: new Map(), tasks: new Map(), login: new Map(), logo: new Map(), fin: new Map() });
 const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 const memory = {
   async listProjects() { return [...M.projects.values()].map(clone).sort((a, b) => b.updated - a.updated); },
@@ -60,7 +63,9 @@ const memory = {
   async getTasks(id) { return [...(M.tasks.get(id)?.values() || [])].map(clone); },
   async saveProject(p) { M.projects.set(p.id, clone(p)); },
   async saveGeo(id, g) { M.geo.set(id, clone(g)); },
-  async deleteProject(id) { M.projects.delete(id); M.geo.delete(id); M.tasks.delete(id); M.logo.delete(id); },
+  async deleteProject(id) { M.projects.delete(id); M.geo.delete(id); M.tasks.delete(id); M.logo.delete(id); M.fin.delete(id); },
+  async getFin(id) { return clone(M.fin.get(id)) || null; },
+  async saveFin(id, f) { M.fin.set(id, clone(f)); },
   async getLogo(id) { return M.logo.get(id) || ''; },
   async saveLogo(id, v) { if (v) M.logo.set(id, v); else M.logo.delete(id); },
   async upsertTasks(id, list) { if (!M.tasks.has(id)) M.tasks.set(id, new Map()); for (const t of list) M.tasks.get(id).set(t.id, clone(t)); },
