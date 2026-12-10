@@ -143,6 +143,8 @@ export function cleanTask(v, targets) {
   if (!v || typeof v !== 'object') return null;
   const t = { date: str(v.date, 10), type: str(v.type, 10), target: tid(v.target), person: str(v.person, 12), status: str(v.status, 10), note: str(v.note, 300), ts: Date.now() };
   const o = Number(v.ord); if (Number.isFinite(o) && o >= 1) t.ord = Math.min(9999, Math.round(o));
+  // reschedule links: re = date it was moved to (on the missed task), from = date it came from (on the new task)
+  for (const k of ['re', 'from']) if (/^\d{4}-\d\d-\d\d$/.test(String(v[k] || ''))) t[k] = v[k];
   if (!/^\d{4}-\d\d-\d\d$/.test(t.date) || !TYPES.includes(t.type) || !STATUS.includes(t.status) || !t.person) return null;
   if (!(t.type === 'terbang' ? targets.grids : targets.pts).has(t.target)) return null;
   t.id = t.date + '_' + t.type + '_' + t.target;

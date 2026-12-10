@@ -71,3 +71,6 @@ Dikerjakan:
 - Task punya `ord` (1..n per tanggal per personel). Klien: `cmpOrd`, `seq`, `renum`, `move`. Tugas lama tanpa `ord` diurutkan jenis lalu nama sampai pertama kali digeser.
 - Keuangan: `api/finance.js` (GET/PUT, admin saja, revisi `rev` untuk cegah tabrakan, 409 bila basi). `cleanFin` memvalidasi link https, jumlah rupiah bulat, maks 2000 catatan.
 - Diuji: urutan klik tersimpan, geser naik/turun bertahan setelah reload, teks/CSV/peta mengikuti urutan, viewer tanpa tombol geser dan tanpa tab keuangan, GET finance viewer 401, PUT revisi basi 409.
+
+## v2.5 (jadwalkan ulang)
+- Task `re` (tanggal pengganti, di tugas yang tidak terlaksana) dan `from` (tanggal asal, di tugas pengganti). Dialog `#dRe` dibuka otomatis dari `setSt(...,'tidak')` dan dari tombol Jadwalkan ulang.

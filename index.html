@@ -156,6 +156,11 @@ h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top
 .ordc button{width:30px;height:22px;border:1px solid var(--line);border-radius:6px;background:#fff;font-size:11px;line-height:1;color:var(--ink);padding:0}
 .ordc button:disabled{opacity:.3}
 .ordh{margin:6px 0 0}
+.two2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.reline{grid-column:2/-1;margin:0;font-size:14px;color:var(--mute)}
+.reline a{color:var(--blue,#2f6fae);font-weight:600;cursor:pointer}
+.reline.from{color:#8a5a00}
+.acts .re{border-color:var(--s-rencana);color:#8a5a00;font-weight:600}
 .ptabs{display:flex;gap:6px;padding-top:18px}
 .ptabs button{min-height:42px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:600;color:var(--ink)}
 .ptabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -431,6 +436,15 @@ dialog .dlg h2{color:var(--navy)}
   <div class="acts2"><button type="button" class="btn dng" id="pDel" hidden>Hapus project</button><span class="sp"></span><button type="button" class="btn" data-close>Batal</button><button class="btn pri" type="submit" id="pSave">Simpan</button></div>
 </form></dialog>
 
+<dialog id="dRe"><form class="dlg" id="fRe" method="dialog">
+  <h2>Jadwalkan ulang</h2>
+  <p class="ks" id="reInfo"></p>
+  <div class="two2"><label>Tanggal baru<input type="date" id="reDate" required></label><label>Personel<select id="rePerson"></select></label></div>
+  <label>Alasan tidak terlaksana (opsional)<input type="text" id="reWhy" maxlength="200" placeholder="Hujan, akses jalan tertutup, baterai drone habis…"></label>
+  <p class="derr" id="reErr" hidden></p>
+  <div class="acts2"><button type="button" class="btn" data-close id="reSkip">Nanti saja</button><button class="btn pri" type="submit">Jadwalkan ulang</button></div>
+</form></dialog>
+
 <dialog id="dTeam"><form class="dlg" id="fTeam" method="dialog">
   <h2>Atur tim</h2>
   <p class="ks">Ubah nama dan warna, tambah anggota, atau nonaktifkan anggota yang sudah tidak bertugas. Anggota yang punya riwayat tugas tidak bisa dihapus, cukup dinonaktifkan.</p>
@@ -545,9 +559,20 @@ function toggle(id,tyArg){if(!me.admin)return viewOnly();if(!sel.person)return t
   const st=stateOf(ty,id);if(st.s==='selesai')return toast(`${id} sudah selesai ${TY[ty].toLowerCase()} (${fmtShort(st.t.date)})`);
   {const ch=nx(),o=ch.pop();putMany([...ch,{id:key,date:sel.date,type:ty,target:id,person:sel.person,status:'rencana',note:'',ord:o,ts:Date.now()}])}
   if(ty==='ukur'&&!installed(id))toast(`Catatan: ${id} belum tercatat terpasang`)}
-function setSt(id,v){if(!me.admin)return viewOnly();const t=tasks[id];if(t)put({...t,status:t.status===v?'rencana':v,ts:Date.now()})}
-function resch(id){if(!me.admin)return viewOnly();const t=tasks[id];if(!t)return;const tm=addDays(today(),1);const d=sel.date>t.date?sel.date:(tm>t.date?tm:addDays(t.date,1));const nid=d+'_'+t.type+'_'+t.target;
-  if(tasks[nid])return toast(`${t.target} sudah ada di jadwal ${fmtShort(d)}`);put({...t,id:nid,date:d,status:'rencana',note:'',ord:seq(d,t.person).length+1,ts:Date.now()});toast(`${t.target} dijadwalkan ulang ke ${fmtLong(d)}`)}
+function setSt(id,v){if(!me.admin)return viewOnly();const t=tasks[id];if(!t)return;const ns=t.status===v?'rencana':v,n={...t,status:ns,ts:Date.now()};if(ns!=='tidak')delete n.re;put(n);if(ns==='tidak'&&!t.re)openRe(id)}
+function resch(id){openRe(id)}
+let reId=null;
+function openRe(id){if(!me.admin)return viewOnly();const t=tasks[id];if(!t)return;reId=id;const tm=addDays(today(),1);
+  $('#reInfo').innerHTML=`<b>${TY[t.type]} ${esc(t.target)}</b> pada ${esc(fmtLong(t.date))} (${esc(pname(t.person))}) tidak terlaksana. Pilih tanggal penggantinya.`;
+  $('#reDate').value=tm>t.date?tm:addDays(t.date,1);$('#rePerson').innerHTML=activeTeam().map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#rePerson').value=activeTeam().some(p=>p.id===t.person)?t.person:(activeTeam()[0]||{}).id;
+  $('#reWhy').value=t.note||'';$('#reErr').hidden=true;$('#dRe').showModal();$('#reDate').focus()}
+$('#fRe').addEventListener('submit',e=>{e.preventDefault();const t=tasks[reId];if(!t)return $('#dRe').close();const d=$('#reDate').value,pid=$('#rePerson').value,why=$('#reWhy').value.trim().slice(0,300);
+  const er=m=>{$('#reErr').textContent=m;$('#reErr').hidden=false};
+  if(!/^\d{4}-\d\d-\d\d$/.test(d))return er('Pilih tanggal');if(d===t.date)return er('Tanggal baru harus berbeda dari tanggal semula');if(!pid)return er('Belum ada personel aktif');
+  const nid=d+'_'+t.type+'_'+t.target,ex=tasks[nid];if(ex&&ex.status==='selesai')return er(`${t.target} sudah terlaksana pada ${fmtShort(d)}`);
+  const old={...t,status:'tidak',re:d,note:why,ts:Date.now()};
+  const nt={id:nid,date:d,type:t.type,target:t.target,person:pid,status:'rencana',note:ex?ex.note:'',from:t.date,ord:ex&&ex.person===pid?ex.ord:seq(d,pid).filter(x=>x.id!==nid).length+1,ts:Date.now()};
+  putMany([old,nt]);$('#dRe').close();toast(`${t.target} dijadwalkan ulang ke ${fmtLong(d)} · ${pname(pid)}`)});
 function setDate(d){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;sel.date=d;$('#copyBox').hidden=true;render()}
 
 /* ---------- loading ---------- */
@@ -616,9 +641,13 @@ function rowDay(t,i,l){const g=t.type==='terbang',gb=G.GB[t.target],pb=G.PB[t.ta
   const info=g?`${gb.ha.toFixed(0)} ha`:`${pb.y.toFixed(5)}, ${pb.x.toFixed(5)}`;
   const warn=t.type==='ukur'&&!installed(t.target)?'<em class="warn">belum tercatat terpasang</em>':'';const base=t.type==='ukur'&&pb&&pb.k==='BM'&&G.CORS.length?`<span class="info">baseline ke ${esc(G.CORS[0].id)}</span>`:'';
   const oc=me.admin&&n>1?`<span class="ordc"><button data-act="mv" data-id="${esc(t.id)}" data-v="-1" ${i?'':'disabled'} aria-label="Naikkan urutan ${esc(t.target)}">▲</button><b>${i+1}</b><button data-act="mv" data-id="${esc(t.id)}" data-v="1" ${i<n-1?'':'disabled'} aria-label="Turunkan urutan ${esc(t.target)}">▼</button></span>`:`<span class="ordc"><b>${i+1}</b></span>`;
+  const lw=t.status==='rencana'&&t.date<today();
+  const reln=t.status==='tidak'?(t.re?`<p class="reline">↻ Dijadwalkan ulang ke <a data-act="date" data-v="${t.re}">${esc(fmtLong(t.re))}</a>${tasks[t.re+'_'+t.type+'_'+t.target]?' · '+esc(pname(tasks[t.re+'_'+t.type+'_'+t.target].person)):''}</p>`:`<p class="reline" style="color:var(--s-tidak)">Belum dijadwalkan ulang</p>`):'';
+  const frln=t.from?`<p class="reline from">↻ Pengganti jadwal <a data-act="date" data-v="${t.from}">${esc(fmtShort(t.from))}</a> yang tidak terlaksana</p>`:'';
   const head=`<li class="task s-${t.status}">${oc}<div class="tt"><span class="ty">${TY[t.type]}</span><b>${esc(t.target)}</b><span class="info">${info}</span>${base}${warn}</div>`;
-  if(!me.admin)return head+`<div>${badge(t)}</div>${t.note?`<p class="vnote">${esc(t.note)}</p>`:''}</li>`;
-  return head+`<div class="acts"><button class="ok ${t.status==='selesai'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="selesai" aria-pressed="${t.status==='selesai'}">Terlaksana</button><button class="no ${t.status==='tidak'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="tidak" aria-pressed="${t.status==='tidak'}">Tidak</button>${t.status==='rencana'?`<button class="x" data-act="del" data-id="${esc(t.id)}" aria-label="Hapus ${esc(t.target)}">×</button>`:''}</div>
+  const tail=reln+frln;
+  if(!me.admin)return head+`<div>${badge(t)}</div>${tail}${t.note?`<p class="vnote">${esc(t.note)}</p>`:''}</li>`;
+  return head+`<div class="acts"><button class="ok ${t.status==='selesai'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="selesai" aria-pressed="${t.status==='selesai'}">Terlaksana</button><button class="no ${t.status==='tidak'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="tidak" aria-pressed="${t.status==='tidak'}">Tidak</button>${(t.status==='tidak'&&!t.re)||lw?`<button class="re" data-act="resch" data-id="${esc(t.id)}">Jadwalkan ulang</button>`:''}${t.status==='rencana'?`<button class="x" data-act="del" data-id="${esc(t.id)}" aria-label="Hapus ${esc(t.target)}">×</button>`:''}</div>${tail}
   <input class="note" data-note="${esc(t.id)}" maxlength="300" placeholder="Catatan lapangan (opsional)" value="${esc(t.note||'')}" aria-label="Catatan ${esc(t.target)}"></li>`}
 function renderDay(){const a=document.activeElement,nid=a&&a.dataset&&a.dataset.note,val=nid?a.value:'',ss=nid?a.selectionStart:0;const l=tasksOn(sel.date);
   const ids=[...new Set([...activeTeam().map(p=>p.id),...l.map(t=>t.person)])];
@@ -637,8 +666,8 @@ function renderTrack(){const td=today(),all=Object.values(tasks),adm=me.admin;
   const rows=all.filter(t=>sel.filter==='semua'||cat(t)===sel.filter).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:nat(a.person,b.person)||cmpTask(a,b));
   const lab={rencana:'Rencana',lewat:'Belum dilaporkan',selesai:'Terlaksana',tidak:'Tidak terlaksana'};
   $('#all').innerHTML='<thead><tr><th>Tanggal</th><th>Personel</th><th>Tugas</th><th>Target</th><th>Status</th><th>Catatan</th>'+(adm?'<th>Aksi</th>':'')+'</tr></thead><tbody>'+(rows.length?rows.slice(0,400).map(t=>{const c=cat(t),id=esc(t.id),p=person(t.person);
-    const act=t.status==='tidak'?`<button data-act="resch" data-id="${id}">Jadwalkan ulang</button>`:t.status==='selesai'?`<button data-act="st" data-id="${id}" data-v="selesai">Batalkan</button>`:`<button data-act="st" data-id="${id}" data-v="selesai">Terlaksana</button><button data-act="st" data-id="${id}" data-v="tidak">Tidak</button>`;
-    return `<tr><td data-l="Tanggal" style="white-space:nowrap">${esc(fmtShort(t.date))}</td><td data-l="Personel"><b class="dot" style="--c:${p.color}"></b> ${esc(p.name)}</td><td data-l="Tugas">${TY[t.type]}</td><td data-l="Target"><b>${esc(t.target)}</b></td><td data-l="Status"><span class="badge b-${c}">${lab[c]}</span></td><td data-l="Catatan">${esc(t.note||'')}</td>${adm?`<td data-l="Aksi"><div class="tact">${act}</div></td>`:''}</tr>`}).join(''):`<tr><td colspan="${adm?7:6}" class="empty">Tidak ada tugas pada filter ini.</td></tr>`)+'</tbody>';
+    const act=t.status==='tidak'?(t.re?`<button data-act="date" data-v="${t.re}">Lihat ${esc(fmtDM(t.re))}</button>`:`<button data-act="resch" data-id="${id}">Jadwalkan ulang</button>`):t.status==='selesai'?`<button data-act="st" data-id="${id}" data-v="selesai">Batalkan</button>`:`<button data-act="st" data-id="${id}" data-v="selesai">Terlaksana</button><button data-act="st" data-id="${id}" data-v="tidak">Tidak</button>`;
+    return `<tr><td data-l="Tanggal" style="white-space:nowrap">${esc(fmtShort(t.date))}</td><td data-l="Personel"><b class="dot" style="--c:${p.color}"></b> ${esc(p.name)}</td><td data-l="Tugas">${TY[t.type]}</td><td data-l="Target"><b>${esc(t.target)}</b></td><td data-l="Status"><span class="badge b-${c}">${lab[c]}</span>${t.re?`<br><span class="ks">↻ ke ${esc(fmtShort(t.re))}</span>`:''}</td><td data-l="Catatan">${esc(t.note||'')}</td>${adm?`<td data-l="Aksi"><div class="tact">${act}</div></td>`:''}</tr>`}).join(''):`<tr><td colspan="${adm?7:6}" class="empty">Tidak ada tugas pada filter ini.</td></tr>`)+'</tbody>';
   $('#foot').textContent=`Koordinat WGS84. Basemap © OpenStreetMap contributors / Esri. Data tersimpan di database server${P.project.updated?' · terakhir diubah '+new Date(P.project.updated).toLocaleString('id-ID'):''}.`}
 
 /* ---------- map (Leaflet) ---------- */
@@ -810,7 +839,7 @@ $('#peSave').addEventListener('click',async()=>{if(!PE)return;const err=m=>{$('#
 
 /* ---------- exports ---------- */
 function dayText(){const l=tasksOn(sel.date);let o=`*Jadwal survei foto udara*\n${P.project.name}\n${fmtLong(sel.date)}\n`;
-  [...new Set(l.map(t=>t.person))].forEach(i=>{o+=`\n*${pname(i)}* (urutan kerja)\n`;seq(sel.date,i).forEach((t,k)=>{o+=`${k+1}. ${TY[t.type]} ${t.target}\n`})});
+  [...new Set(l.map(t=>t.person))].forEach(i=>{o+=`\n*${pname(i)}* (urutan kerja)\n`;seq(sel.date,i).forEach((t,k)=>{o+=`${k+1}. ${TY[t.type]} ${t.target}${t.from?` (ulang dari ${fmtShort(t.from)})`:''}\n`})});
   return l.length?o:o+'\nBelum ada tugas.'}
 async function copyText(){const t=dayText();try{await navigator.clipboard.writeText(t);toast('Jadwal disalin, siap ditempel ke grup')}catch(e){const b=$('#copyBox');b.hidden=false;b.value=t;b.focus();b.select();toast('Salin manual dari kotak teks')}}
 const cv=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
