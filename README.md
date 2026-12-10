@@ -1,63 +1,82 @@
-# Rencana survei foto udara Kaltim
+# Track survei foto udara
 
-Dashboard rencana dan progres survei foto udara AOI PT. Agri Eastborneo Ken: jadwal harian per personel, peta kerja (PNG), CSV, teks WhatsApp, dan pelacakan rencana yang terlaksana dan yang tidak.
+Dashboard rencana dan progres survei foto udara untuk **banyak project**. Admin membuat project dengan mengunggah KML, mengatur tim (jumlah personel bebas), lalu menyusun jadwal harian. Selain admin, siapa pun yang punya link bisa memantau progres setiap project per hari tanpa bisa mengubah apa pun.
 
-- **Pantau (siapa saja):** link Vercel (lihat bagian 1a) atau https://dedennf.github.io/Track-Survei/, tanpa login. Data dimuat ulang otomatis tiap 2 menit.
-- **Ubah (admin saja):** tombol **Masuk admin** di header, memakai token GitHub.
+Fitur utama:
+- Daftar project dengan progres pemasangan, pengukuran, terbang, dan % realisasi.
+- Peta Leaflet dengan basemap **Citra satelit Esri**, **Topografi Esri**, dan **OpenStreetMap** (pilih lewat ikon lapisan di kanan atas peta).
+- Simbologi status yang konsisten di peta, daftar target, badge, dan grafik: **abu-abu = belum**, **oranye = rencana**, **hijau = selesai**, **merah = tidak terlaksana**. Garis tebal berwarna personel = jadwal pada tanggal yang dipilih.
+- Jadwal per tanggal per personel, tombol Terlaksana/Tidak, catatan lapangan, jadwalkan ulang.
+- Unduhan peta kerja (PNG), CSV harian dan CSV seluruh progres, teks siap tempel ke WhatsApp.
+- Login admin dengan username dan password dari Environment Variables Vercel.
 
-> Repo dan Pages ini publik: koordinat titik dan nama personel bisa dilihat siapa pun yang punya link.
+## Arsitektur
 
-## Isi repo
-
-| File | Fungsi |
+| Bagian | Isi |
 |---|---|
-| `index.html` | Aplikasi (geometri KML sudah tertanam) |
-| `data/tasks.json` | Data rencana: nama personel dan semua tugas, satu tugas per baris |
-| `gh-template-WIP.html` | Template sumber `index.html` (placeholder `__DATA__`) |
-| `data-kml.json` | Geometri hasil konversi dari `SURVEI PLAN_KALTIM_REVISI.kml` |
-| `.nojekyll` | Agar GitHub Pages menyajikan file apa adanya |
-| `vercel.json`, `.vercelignore` | Pengaturan deploy Vercel |
+| `index.html` | Aplikasi web (satu halaman) |
+| `api/*.js` | Vercel Functions: `auth` (login), `projects` (daftar, buat, ubah, hapus), `project` (detail satu project), `tasks` (simpan jadwal) |
+| Database | **Upstash Redis** lewat Vercel Marketplace (paket gratis cukup) |
+| `vendor/leaflet` | Pustaka peta Leaflet 1.9.4 (BSD-2) |
+| `contoh/` | KML contoh: `SURVEI PLAN_KALTIM_REVISI.kml` |
+| `dev-server.js` | Server lokal untuk uji coba (tidak dipakai di Vercel) |
 
-Membangun ulang `index.html` setelah mengubah template: ganti `__DATA__` di `gh-template-WIP.html` dengan isi `data-kml.json`.
+Penyimpanan di Redis: `tsv:projects` (data project dan tim), `tsv:geo:<id>` (geometri KML), `tsv:tasks:<id>` (satu entri per tugas). Karena tiap tugas disimpan terpisah, dua admin yang mengubah tugas berbeda tidak saling menimpa.
 
-## 1a. Deploy di Vercel (disarankan)
+## Format KML
 
-Tidak perlu git atau CLI di laptop, semuanya lewat browser.
+Buat di Google Earth Pro dengan folder berikut, lalu **Save Place As → Kml (*.kml)** (bukan .kmz):
 
-1. Masuk ke https://vercel.com dengan akun GitHub (**Continue with GitHub**).
-2. Buka https://vercel.com/new, pilih **Import** pada repo `dedennf/Track-Survei`. Bila repo tidak muncul, klik **Adjust GitHub App Permissions** dan beri akses ke repo ini.
-3. **Framework Preset:** *Other*. Biarkan Build Command dan Output Directory kosong (sudah diatur `vercel.json`). Klik **Deploy**.
-4. Setelah selesai, link-nya berbentuk `https://track-survei.vercel.app` (atau mirip). Bagikan link itu ke tim.
+| Folder | Isi | Dipakai sebagai |
+|---|---|---|
+| `CP` | Titik (Point), nama CP01, CP02, … | Target pemasangan dan pengukuran |
+| `BM` | Titik, nama BM01, … | Target pemasangan dan pengukuran |
+| `CORS` | Titik stasiun CORS | Referensi baseline |
+| `GRID TERBANG` | Poligon, nama A1, A2, … | Target terbang |
+| `AOI` | Poligon batas area | Batas AOI di peta |
+| `BASELINE` | Garis (opsional) | Garis baseline di peta |
 
-Cara kerja di Vercel:
-- Halaman pantau membaca `data/tasks.json` langsung dari GitHub API, jadi perubahan admin terlihat tanpa menunggu deploy ulang.
-- Commit yang hanya mengubah `data/tasks.json` **tidak** memicu deploy baru (`ignoreCommand` di `vercel.json`), jadi kuota deploy Vercel tidak terbuang.
-- GitHub membatasi pembacaan tanpa login sekitar 60 kali per jam per alamat IP. Dengan muat ulang tiap 2 menit, satu perangkat memakai sekitar 30. Bila banyak HP memakai jaringan yang sama dan batas terlampaui, halaman memakai salinan data dari deploy terakhir.
-- Produksi Vercel mengikuti branch `main`.
+Bila folder tidak bernama persis seperti di atas, titik dikenali dari awalan namanya (BM…, CORS…, sisanya CP).
 
-## 1b. Alternatif: GitHub Pages
+## Deploy di Vercel
 
-1. Buka repo di GitHub, **Settings → Pages**.
-2. **Source:** *Deploy from a branch*. **Branch:** `main`, folder `/ (root)`. Klik **Save**.
-3. Tunggu 1–2 menit, lalu buka https://dedennf.github.io/Track-Survei/.
+### 1. Hubungkan database (sekali saja)
+1. Buka project di dashboard Vercel → tab **Storage** → **Create Database** (atau **Browse Marketplace**) → pilih **Upstash** → **Upstash for Redis**.
+2. Pilih paket **Free**, region terdekat (misalnya Singapore), lalu **Connect** ke project ini untuk environment Production, Preview, dan Development.
+3. Vercel otomatis menambahkan variabel `KV_REST_API_URL` dan `KV_REST_API_TOKEN` (atau `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN`). Keduanya dikenali aplikasi.
 
-## 2. Buat token admin (fine-grained)
+### 2. Atur login admin
+Vercel → project → **Settings → Environment Variables**, tambahkan (contoh lengkap di `.env.example`):
 
-1. GitHub → foto profil → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
-2. **Repository access:** *Only select repositories*, pilih `Track-Survei`.
-3. **Permissions → Repository permissions → Contents:** *Read and write*. (Metadata: Read-only otomatis ikut.)
-4. Atur masa berlaku (misalnya 90 hari), klik **Generate token**, salin tokennya.
+| Nama | Contoh nilai | Keterangan |
+|---|---|---|
+| `ADMIN_USERNAME` | `deden` | Username admin |
+| `ADMIN_PASSWORD` | (password kuat) | Password admin |
+| `ADMIN_USERS` | `deden:passA,rina:passB` | Opsional, untuk lebih dari satu admin |
+| `AUTH_SECRET` | (teks acak ≥ 32 karakter) | Kunci tanda tangan sesi. Mengganti nilainya membuat semua admin ter-logout |
 
-Jangan tempel token di chat, di file repo, atau di grup WhatsApp.
+Untuk mengganti username atau password, ubah nilainya di sana lalu **Redeploy**. Sesi login berlaku 7 hari. Setelah 10 kali salah password, login dari alamat IP yang sama dikunci 15 menit.
 
-## 3. Masuk sebagai admin
+### 3. Deploy ulang
+Tab **Deployments** → titik tiga pada deploy terbaru → **Redeploy**. Variabel baru hanya terbaca setelah deploy ulang.
 
-1. Buka halaman (Vercel atau Pages), klik **Masuk admin**.
-2. Akun `dedennf`, repo `Track-Survei`, branch `main` sudah terisi otomatis. Tempel token.
-3. Centang **Ingat di browser ini** hanya di perangkat pribadi. Tanpa centang, token hilang saat tab ditutup.
-4. Setiap perubahan disimpan otomatis ke `data/tasks.json` sebagai commit (sekitar 2,5 detik setelah perubahan terakhir). Status di header: kuning = menunggu disimpan, hijau = tersimpan, merah = gagal (dicoba ulang otomatis).
+## Cara pakai
+1. Buka situs, klik **Masuk admin**, isi username dan password.
+2. **+ Project baru** → isi nama, klien, unggah KML → **Simpan**. Ringkasan isi KML tampil sebelum disimpan.
+3. Di halaman project: **Atur tim** untuk menambah, mengganti nama/warna, atau menonaktifkan personel.
+4. Pilih tanggal, personel, dan jenis tugas, lalu klik titik/grid di peta atau di daftar. Klik lagi untuk membatalkan.
+5. Setelah kerja lapangan, tandai **Terlaksana** atau **Tidak** dan isi catatan. Tugas yang tidak terlaksana bisa **Jadwalkan ulang** dari tabel Lacak semua tugas.
+6. **Ubah project** (di header) untuk mengganti nama, mengganti KML, atau menghapus project.
 
-Catatan:
-- Di GitHub Pages, halaman pantau membaca file hasil build Pages, yang butuh sekitar 1 menit untuk memperbarui setelah commit. Tombol **Muat ulang** mengambil data terbaru.
-- Bila dua admin menyimpan bersamaan, aplikasi mengambil versi terbaru lalu menerapkan ulang perubahannya sendiri.
-- **Keluar admin** menghapus token dari browser.
+Pengunjung tanpa login melihat daftar project dan setiap project dalam mode pantau. Data dimuat ulang otomatis tiap 1 menit.
+
+## Uji coba lokal
+```bash
+ADMIN_USERNAME=admin ADMIN_PASSWORD=rahasia node dev-server.js
+```
+Lalu buka http://localhost:3000. Tanpa variabel Upstash, data disimpan di memori dan hilang saat server dimatikan.
+
+## Catatan
+- Situs publik: koordinat titik dan nama personel bisa dilihat siapa pun yang punya link.
+- Ekspor PNG berisi peta vektor (tanpa basemap) agar ringan dan jelas saat dicetak atau dikirim lewat WhatsApp.
+- Versi lama (GitHub Pages dan artifact claude.ai) disimpan di folder `arsip/`.

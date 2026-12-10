@@ -1,0 +1,8 @@
+{
+  "name": "track-survei",
+  "private": true,
+  "type": "module",
+  "description": "Dashboard rencana dan progres survei foto udara multi-project",
+  "scripts": { "dev": "node dev-server.js" },
+  "engines": { "node": ">=18" }
+}

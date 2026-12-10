@@ -35,11 +35,18 @@ Aplikasi perencanaan pengukuran untuk survei foto udara (AOI PT. Agri Eastborneo
 - `index.html`, `data/tasks.json`, `.nojekyll`, `README.md` sudah dibuat.
 - Diuji di Chromium dengan GitHub API tiruan: viewer, token salah, login, simpan, konflik, catatan, unduh CSV/PNG, reload sesi, logout. Tanpa error JS.
 
-## Vercel
-- Pengguna minta deploy di Vercel. Container ini tidak bisa menjangkau api.vercel.com, jadi deploy lewat import repo di dashboard Vercel (README bagian 1a).
-- Di luar `*.github.io`, viewer membaca data via GitHub API (default `dedennf/Track-Survei@main`), lalu fallback ke file hasil deploy. `vercel.json` melewati deploy bila commit hanya mengubah `data/tasks.json`.
+## Upgrade v2 (multi-project, database, login env Vercel)
+Permintaan pengguna: (1) multi-project via unggah KML dengan struktur sama, butuh database, (2) jumlah personel bebas, (3) simbologi beda untuk belum/rencana/selesai, (4) non-admin hanya memantau progres tiap project per hari, (5) basemap OSM/ArcGIS, (6) login username/password dari environment Vercel.
+
+Dikerjakan:
+- `index.html` ditulis ulang: beranda daftar project + progres, halaman project (`#/p/<id>`), Leaflet (vendor/leaflet) dengan basemap Esri Imagery, Esri Topo, OSM. Warna status: belum #94a3b8, rencana #f59e0b, selesai #16a34a, tidak #dc2626. Garis tebal warna personel = jadwal tanggal terpilih.
+- Parser KML di browser (folder CP/BM/CORS/GRID TERBANG/AOI/BASELINE, fallback awalan nama).
+- `api/` Vercel Functions + Upstash Redis REST (tanpa dependensi npm). Auth: cookie HttpOnly bertanda tangan HMAC, env `ADMIN_USERNAME`/`ADMIN_PASSWORD` atau `ADMIN_USERS`, `AUTH_SECRET`. Rate limit login 10x/15 menit per IP.
+- Model tugas: `person` sekarang id string personel (bukan indeks). Tim: `[{id,name,color,active}]` di dalam data project.
+- Diuji lokal dengan `dev-server.js` (store memori) + Playwright: login, buat project dari KML contoh, atur tim 5 orang, jadwal, status, catatan, simbologi peta, unduhan, mode pantau (POST ditolak 401), ubah nama project, tampilan HP. Tanpa error JS.
+- File lama: `gh-template-WIP.html`, `data/tasks.json`, `data-kml.json`, `.nojekyll` dihapus. KML pindah ke `contoh/`, artifact lama ke `arsip/`.
 
 ## Pekerjaan berikutnya
-1. Merge branch kerja ke `main` (atau pilih branch itu sebagai sumber Pages).
-2. Import repo di https://vercel.com/new (Framework: Other), lalu Deploy.
-3. Pengguna membuat token fine-grained dan uji masuk admin di link Vercel.
+1. Pengguna menghubungkan Upstash Redis di Vercel (Storage) dan mengisi env login (README).
+2. Uji di preview deploy branch, lalu merge ke `main` untuk produksi (https://trackaltimetri.vercel.app/).
+3. Buat project Kaltim dari `contoh/SURVEI PLAN_KALTIM_REVISI.kml`.
