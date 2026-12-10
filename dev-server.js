@@ -1,5 +1,5 @@
 // Local dev server that mimics Vercel: static files + /api/* functions.
-// Without UPSTASH_* env it uses an in-memory store (data is lost on restart).
+// Without SUPABASE_URL it uses an in-memory store (data is lost on restart).
 //   ADMIN_USERNAME=admin ADMIN_PASSWORD=rahasia node dev-server.js
 import http from 'node:http';
 import fs from 'node:fs';

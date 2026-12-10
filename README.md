@@ -15,13 +15,15 @@ Fitur utama:
 | Bagian | Isi |
 |---|---|
 | `index.html` | Aplikasi web (satu halaman) |
-| `api/*.js` | Vercel Functions: `auth` (login), `projects` (daftar, buat, ubah, hapus), `project` (detail satu project), `tasks` (simpan jadwal) |
-| Database | **Upstash Redis** lewat Vercel Marketplace (paket gratis cukup) |
+| `api/*.js` | Vercel Functions: `auth` (login), `projects` (daftar, buat, ubah, hapus), `project` (detail satu project), `tasks` (simpan jadwal). Akses database ada di `api/_store.js` |
+| Database | **Supabase** (Postgres). Skema di `supabase/schema.sql` |
 | `vendor/leaflet` | Pustaka peta Leaflet 1.9.4 (BSD-2) |
 | `contoh/` | KML contoh: `SURVEI PLAN_KALTIM_REVISI.kml` |
 | `dev-server.js` | Server lokal untuk uji coba (tidak dipakai di Vercel) |
 
-Penyimpanan di Redis: `tsv:projects` (data project dan tim), `tsv:geo:<id>` (geometri KML), `tsv:tasks:<id>` (satu entri per tugas). Karena tiap tugas disimpan terpisah, dua admin yang mengubah tugas berbeda tidak saling menimpa.
+Tabel: `tsv_projects` (data project dan tim), `tsv_geo` (geometri KML), `tsv_tasks` (satu baris per tugas), `tsv_login` (pembatas percobaan login). Karena tiap tugas satu baris, dua admin yang mengubah tugas berbeda tidak saling menimpa. Menghapus project otomatis menghapus geometri dan tugasnya.
+
+Keamanan: RLS aktif tanpa policy, jadi kunci publik (anon/publishable) tidak bisa membaca atau menulis apa pun. Hanya server Vercel yang memegang kunci rahasia (secret/service_role). Kunci itu tidak pernah dikirim ke browser.
 
 ## Format KML
 
@@ -40,10 +42,15 @@ Bila folder tidak bernama persis seperti di atas, titik dikenali dari awalan nam
 
 ## Deploy di Vercel
 
-### 1. Hubungkan database (sekali saja)
-1. Buka project di dashboard Vercel → tab **Storage** → **Create Database** (atau **Browse Marketplace**) → pilih **Upstash** → **Upstash for Redis**.
-2. Pilih paket **Free**, region terdekat (misalnya Singapore), lalu **Connect** ke project ini untuk environment Production, Preview, dan Development.
-3. Vercel otomatis menambahkan variabel `KV_REST_API_URL` dan `KV_REST_API_TOKEN` (atau `UPSTASH_REDIS_REST_URL` dan `UPSTASH_REDIS_REST_TOKEN`). Keduanya dikenali aplikasi.
+### 1. Siapkan Supabase (sekali saja)
+1. Buat project di https://supabase.com/dashboard (paket Free cukup, region **Southeast Asia (Singapore)**).
+2. Buka **SQL Editor → New query**, tempel seluruh isi `supabase/schema.sql`, klik **Run**. Harus muncul "Success. No rows returned".
+3. Hubungkan ke Vercel, pilih salah satu:
+   - **Integrasi (lebih mudah):** Vercel → project → **Storage → Connect Database / Browse Marketplace → Supabase**, pilih project Supabase tadi. Variabel `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` terisi otomatis.
+   - **Manual:** di Supabase buka **Project Settings → API Keys** (dan **Data API** untuk URL). Di Vercel **Settings → Environment Variables** isi `SUPABASE_URL` (mis. `https://abcd1234.supabase.co`) dan `SUPABASE_SECRET_KEY` (kunci `sb_secret_…`) atau `SUPABASE_SERVICE_ROLE_KEY` (kunci lama `service_role`).
+4. Jangan pernah menaruh kunci secret/service_role di kode, chat, atau grup WhatsApp.
+
+Catatan paket Free Supabase: project yang tidak dipakai sekitar 1 minggu akan di-*pause* dan perlu di-*restore* dari dashboard Supabase. Selama dashboard dibuka tim secara rutin, project tetap aktif.
 
 ### 2. Atur login admin
 Vercel → project → **Settings → Environment Variables**, tambahkan (contoh lengkap di `.env.example`):
@@ -74,7 +81,7 @@ Pengunjung tanpa login melihat daftar project dan setiap project dalam mode pant
 ```bash
 ADMIN_USERNAME=admin ADMIN_PASSWORD=rahasia node dev-server.js
 ```
-Lalu buka http://localhost:3000. Tanpa variabel Upstash, data disimpan di memori dan hilang saat server dimatikan.
+Lalu buka http://localhost:3000. Tanpa `SUPABASE_URL`, data disimpan di memori dan hilang saat server dimatikan. Tambahkan `SUPABASE_URL` dan `SUPABASE_SECRET_KEY` untuk memakai database sungguhan.
 
 ## Catatan
 - Situs publik: koordinat titik dan nama personel bisa dilihat siapa pun yang punya link.

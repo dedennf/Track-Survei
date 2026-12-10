@@ -1,4 +1,4 @@
-import { handler, HttpError, cmd, pipe, K, toObj, parseJ, requireAdmin, cleanGeo, cleanTeam, cleanMeta, newId, TYPES } from './_lib.js';
+import { handler, HttpError, store, requireAdmin, cleanGeo, cleanTeam, cleanMeta, newId, TYPES } from './_lib.js';
 
 function summary(p, geo, tasks) {
   const tg = { pasang: geo.ptsN, ukur: geo.ptsN, terbang: geo.gridN };
@@ -18,10 +18,8 @@ function summary(p, geo, tasks) {
 export default handler({
   // Public list with progress per project.
   GET: async () => {
-    const all = toObj(await cmd('HGETALL', K.projects));
-    const ps = Object.values(all).map(parseJ).filter(Boolean);
-    const res = await pipe(ps.map(p => ['HGETALL', K.tasks(p.id)]));
-    return { projects: ps.map((p, i) => summary(p, p.counts, Object.values(toObj(res[i])).map(parseJ).filter(Boolean))).sort((a, b) => (b.updated || 0) - (a.updated || 0)) };
+    const [ps, all] = await Promise.all([store.listProjects(), store.allTasks()]);
+    return { projects: ps.map(p => summary(p, p.counts, all[p.id] || [])).sort((a, b) => (b.updated || 0) - (a.updated || 0)) };
   },
   // Create project (admin).
   POST: async req => {
@@ -30,28 +28,29 @@ export default handler({
     const team = cleanTeam(req.body.team?.length ? req.body.team : [{ name: 'Personel 1' }, { name: 'Personel 2' }, { name: 'Personel 3' }]);
     const id = newId(meta.name), now = Date.now();
     const p = { id, ...meta, team, counts: { ptsN: geo.pts.filter(x => x.k !== 'CORS').length, gridN: geo.grids.length, cp: geo.pts.filter(x => x.k === 'CP').length, bm: geo.pts.filter(x => x.k === 'BM').length, cors: geo.pts.filter(x => x.k === 'CORS').map(x => x.id) }, created: now, updated: now, by };
-    await pipe([['SET', K.geo(id), JSON.stringify(geo)], ['HSET', K.projects, id, JSON.stringify(p)]]);
+    await store.saveProject(p);
+    await store.saveGeo(id, geo);
     return { project: p };
   },
   // Update name/team/(optionally) geometry (admin).
   PUT: async req => {
     const by = requireAdmin(req);
     const id = String(req.query.id || '');
-    const p = parseJ(await cmd('HGET', K.projects, id));
+    const p = await store.getProject(id);
     if (!p) throw new HttpError(404, 'Project tidak ditemukan');
-    const b = req.body, cmds = [];
+    const b = req.body;let geo = null;
     if ('name' in b) Object.assign(p, cleanMeta({ ...p, ...b }));
     if ('team' in b) { p.team = cleanTeam(b.team); if (!p.team.length) throw new HttpError(400, 'Tim minimal satu orang'); }
-    if (b.geo) { const geo = cleanGeo(b.geo); p.counts = { ptsN: geo.pts.filter(x => x.k !== 'CORS').length, gridN: geo.grids.length, cp: geo.pts.filter(x => x.k === 'CP').length, bm: geo.pts.filter(x => x.k === 'BM').length, cors: geo.pts.filter(x => x.k === 'CORS').map(x => x.id) }; cmds.push(['SET', K.geo(id), JSON.stringify(geo)]); }
+    if (b.geo) { geo = cleanGeo(b.geo); p.counts = { ptsN: geo.pts.filter(x => x.k !== 'CORS').length, gridN: geo.grids.length, cp: geo.pts.filter(x => x.k === 'CP').length, bm: geo.pts.filter(x => x.k === 'BM').length, cors: geo.pts.filter(x => x.k === 'CORS').map(x => x.id) }; }
     p.updated = Date.now(); p.by = by;
-    cmds.push(['HSET', K.projects, id, JSON.stringify(p)]);
-    await pipe(cmds);
+    await store.saveProject(p);
+    if (geo) await store.saveGeo(id, geo);
     return { project: p };
   },
   DELETE: async req => {
     requireAdmin(req);
     const id = String(req.query.id || '');
-    await pipe([['HDEL', K.projects, id], ['DEL', K.geo(id), K.tasks(id)]]);
+    await store.deleteProject(id);
     return { ok: true };
   },
 });

@@ -41,12 +41,12 @@ Permintaan pengguna: (1) multi-project via unggah KML dengan struktur sama, butu
 Dikerjakan:
 - `index.html` ditulis ulang: beranda daftar project + progres, halaman project (`#/p/<id>`), Leaflet (vendor/leaflet) dengan basemap Esri Imagery, Esri Topo, OSM. Warna status: belum #94a3b8, rencana #f59e0b, selesai #16a34a, tidak #dc2626. Garis tebal warna personel = jadwal tanggal terpilih.
 - Parser KML di browser (folder CP/BM/CORS/GRID TERBANG/AOI/BASELINE, fallback awalan nama).
-- `api/` Vercel Functions + Upstash Redis REST (tanpa dependensi npm). Auth: cookie HttpOnly bertanda tangan HMAC, env `ADMIN_USERNAME`/`ADMIN_PASSWORD` atau `ADMIN_USERS`, `AUTH_SECRET`. Rate limit login 10x/15 menit per IP.
+- `api/` Vercel Functions (tanpa dependensi npm). Database diganti ke **Supabase** atas permintaan pengguna: `api/_store.js` memanggil PostgREST dengan secret/service_role key (env `SUPABASE_URL` + `SUPABASE_SECRET_KEY` atau `SUPABASE_SERVICE_ROLE_KEY`), skema `supabase/schema.sql` (tabel tsv_projects, tsv_geo, tsv_tasks, tsv_login, RLS aktif tanpa policy, RPC tsv_login_hit). Tanpa env lokal memakai store memori. Adapter diuji terhadap tiruan PostgREST, belum terhadap Supabase asli. Auth: cookie HttpOnly bertanda tangan HMAC, env `ADMIN_USERNAME`/`ADMIN_PASSWORD` atau `ADMIN_USERS`, `AUTH_SECRET`. Rate limit login 10x/15 menit per IP.
 - Model tugas: `person` sekarang id string personel (bukan indeks). Tim: `[{id,name,color,active}]` di dalam data project.
 - Diuji lokal dengan `dev-server.js` (store memori) + Playwright: login, buat project dari KML contoh, atur tim 5 orang, jadwal, status, catatan, simbologi peta, unduhan, mode pantau (POST ditolak 401), ubah nama project, tampilan HP. Tanpa error JS.
 - File lama: `gh-template-WIP.html`, `data/tasks.json`, `data-kml.json`, `.nojekyll` dihapus. KML pindah ke `contoh/`, artifact lama ke `arsip/`.
 
 ## Pekerjaan berikutnya
-1. Pengguna menghubungkan Upstash Redis di Vercel (Storage) dan mengisi env login (README).
+1. Pengguna membuat project Supabase, menjalankan `supabase/schema.sql`, menghubungkannya ke Vercel, dan mengisi env login (README).
 2. Uji di preview deploy branch, lalu merge ke `main` untuk produksi (https://trackaltimetri.vercel.app/).
 3. Buat project Kaltim dari `contoh/SURVEI PLAN_KALTIM_REVISI.kml`.

@@ -1,55 +1,10 @@
-// Shared helpers for the API: storage (Upstash Redis REST), admin auth, validation.
+// Shared helpers for the API: admin auth, validation, http wrapper. Storage lives in _store.js.
 // Files in /api that start with "_" are not exposed as routes by Vercel.
 import crypto from 'node:crypto';
 
-/* ---------- storage ---------- */
-const RURL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
-const RTOK = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
-const MEMORY = !RURL && (process.env.LOCAL_DEV === '1' || !process.env.VERCEL);
-const mem = globalThis.__tsvMem || (globalThis.__tsvMem = new Map());
-
-export class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-
-function memExec([cmd, key, ...a]) {
-  const C = cmd.toUpperCase();
-  const h = () => { if (!mem.has(key)) mem.set(key, new Map()); return mem.get(key); };
-  switch (C) {
-    case 'GET': return mem.has(key) ? mem.get(key) : null;
-    case 'SET': mem.set(key, a[0]); return 'OK';
-    case 'DEL': { let n = 0; for (const k of [key, ...a]) n += mem.delete(k) ? 1 : 0; return n; }
-    case 'HSET': { const m = h(); for (let i = 0; i < a.length; i += 2) m.set(a[i], a[i + 1]); return a.length / 2; }
-    case 'HGET': return mem.has(key) ? (mem.get(key).get(a[0]) ?? null) : null;
-    case 'HDEL': { const m = mem.get(key); let n = 0; if (m) for (const f of a) n += m.delete(f) ? 1 : 0; return n; }
-    case 'HGETALL': { const m = mem.get(key); return m ? [...m].flat() : []; }
-    case 'INCR': { const v = (Number(mem.get(key)) || 0) + 1; mem.set(key, String(v)); return v; }
-    case 'EXPIRE': return 1;
-    default: throw new Error('memory store: unsupported ' + C);
-  }
-}
-
-export async function pipe(cmds) {
-  if (!cmds.length) return [];
-  if (MEMORY) return cmds.map(c => memExec(c.map(String)));
-  if (!RURL || !RTOK) throw new HttpError(503, 'Database belum dihubungkan. Tambahkan Upstash Redis di Vercel (Storage) lalu deploy ulang.');
-  const r = await fetch(RURL.replace(/\/$/, '') + '/pipeline', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + RTOK, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cmds.map(c => c.map(String))),
-  });
-  if (!r.ok) throw new HttpError(502, 'Database menolak permintaan (HTTP ' + r.status + ')');
-  const out = await r.json();
-  return out.map(x => { if (x.error) throw new HttpError(502, 'Database: ' + x.error); return x.result; });
-}
-export const cmd = async (...c) => (await pipe([c]))[0];
-export const toObj = arr => { const o = {}; if (Array.isArray(arr)) for (let i = 0; i < arr.length; i += 2) o[arr[i]] = arr[i + 1]; else if (arr) Object.assign(o, arr); return o; };
+import { HttpError } from './_store.js';
+export { HttpError, store, storeName } from './_store.js';
 export const parseJ = s => { try { return JSON.parse(s); } catch { return null; } };
-
-export const K = {
-  projects: 'tsv:projects',
-  geo: id => 'tsv:geo:' + id,
-  tasks: id => 'tsv:tasks:' + id,
-  login: ip => 'tsv:login:' + ip,
-};
 
 /* ---------- auth ---------- */
 function users() {
