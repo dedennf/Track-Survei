@@ -58,6 +58,6 @@ Jangan tempel token di chat, di file repo, atau di grup WhatsApp.
 4. Setiap perubahan disimpan otomatis ke `data/tasks.json` sebagai commit (sekitar 2,5 detik setelah perubahan terakhir). Status di header: kuning = menunggu disimpan, hijau = tersimpan, merah = gagal (dicoba ulang otomatis).
 
 Catatan:
-- Halaman pantau membaca file dari GitHub Pages, yang butuh sekitar 1 menit untuk memperbarui setelah commit. Tombol **Muat ulang** mengambil data terbaru.
+- Di GitHub Pages, halaman pantau membaca file hasil build Pages, yang butuh sekitar 1 menit untuk memperbarui setelah commit. Tombol **Muat ulang** mengambil data terbaru.
 - Bila dua admin menyimpan bersamaan, aplikasi mengambil versi terbaru lalu menerapkan ulang perubahannya sendiri.
 - **Keluar admin** menghapus token dari browser.
