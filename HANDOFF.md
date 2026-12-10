@@ -35,7 +35,11 @@ Aplikasi perencanaan pengukuran untuk survei foto udara (AOI PT. Agri Eastborneo
 - `index.html`, `data/tasks.json`, `.nojekyll`, `README.md` sudah dibuat.
 - Diuji di Chromium dengan GitHub API tiruan: viewer, token salah, login, simpan, konflik, catatan, unduh CSV/PNG, reload sesi, logout. Tanpa error JS.
 
+## Vercel
+- Pengguna minta deploy di Vercel. Container ini tidak bisa menjangkau api.vercel.com, jadi deploy lewat import repo di dashboard Vercel (README bagian 1a).
+- Di luar `*.github.io`, viewer membaca data via GitHub API (default `dedennf/Track-Survei@main`), lalu fallback ke file hasil deploy. `vercel.json` melewati deploy bila commit hanya mengubah `data/tasks.json`.
+
 ## Pekerjaan berikutnya
 1. Merge branch kerja ke `main` (atau pilih branch itu sebagai sumber Pages).
-2. Aktifkan Pages: Settings → Pages → Deploy from branch `main` / root.
-3. Pengguna membuat token fine-grained dan uji masuk admin di https://dedennf.github.io/Track-Survei/.
+2. Import repo di https://vercel.com/new (Framework: Other), lalu Deploy.
+3. Pengguna membuat token fine-grained dan uji masuk admin di link Vercel.

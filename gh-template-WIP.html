@@ -316,7 +316,9 @@ const installed=id=>(IX['pasang|'+id]||[]).some(t=>t.status==='selesai');
 
 /* GitHub storage */
 const PATH='data/tasks.json',CK='survei-kaltim-admin',API='https://api.github.com';
-const autoCfg=()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/i);if(!m)return{owner:'',repo:'',branch:'main'};const seg=location.pathname.split('/').filter(Boolean)[0]||'';return{owner:m[1],repo:seg&&!/\.html?$/i.test(seg)?seg:m[1]+'.github.io',branch:'main'}};
+const DEF={owner:'dedennf',repo:'Track-Survei',branch:'main'};
+const ONPAGES=/\.github\.io$/i.test(location.hostname);
+const autoCfg=()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/i);if(!m)return{...DEF};const seg=location.pathname.split('/').filter(Boolean)[0]||'';return{owner:m[1],repo:seg&&!/\.html?$/i.test(seg)?seg:m[1]+'.github.io',branch:'main'}};
 let cfg=autoCfg(),token='',sha=null,dirty={},namesDirty=false,namesRev=0,saving=false,saveT=0,pollT=0,lastLoad=null;
 const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
 const b64dec=b=>decodeURIComponent(escape(atob(b.replace(/\s/g,''))));
@@ -334,12 +336,12 @@ function applyData(v){const o={};(v&&Array.isArray(v.tasks)?v.tasks:[]).forEach(
   loaded=true;lastLoad=new Date();renderTeam();render()}
 function serialize(){const K=['id','date','type','target','person','status','note','ts'];const l=Object.values(tasks).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.person-b.person||cmpTask(a,b));
   return '{\n"version":1,\n"updated":'+JSON.stringify(new Date().toISOString())+',\n"names":'+JSON.stringify(names)+',\n"tasks":['+(l.length?'\n'+l.map(t=>JSON.stringify(Object.fromEntries(K.map(k=>[k,t[k]])))).join(',\n')+'\n':'')+']\n}\n'}
-async function loadPublic(){
-  try{const r=await fetch(PATH+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);applyData(await r.json())}
-  catch(e){if(!cfg.owner||!cfg.repo){setConn('err','Gagal memuat '+PATH+'. Buka halaman ini lewat GitHub Pages.');return false}
-    try{const r=await gh(cpath()+'?ref='+encodeURIComponent(cfg.branch),{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw new Error('HTTP '+r.status);applyData(await r.json())}
-    catch(e2){setConn('err','Gagal memuat data rencana ('+(e2.message||e2)+'). Coba muat ulang.');return false}}
-  setConn('ok','Mode pantau (hanya lihat) · diperbarui '+hm(lastLoad));return true}
+async function fromSite(){const r=await fetch(PATH+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function fromApi(){if(!cfg.owner||!cfg.repo)throw new Error('repo belum diatur');const r=await gh(cpath()+'?ref='+encodeURIComponent(cfg.branch),{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+async function loadPublic(){const order=ONPAGES?[fromSite,fromApi]:[fromApi,fromSite];let v=null,err=null;
+  for(const f of order){try{v=await f();break}catch(e){err=e}}
+  if(!v){setConn('err','Gagal memuat data rencana ('+(err&&err.message||err)+'). Coba muat ulang.');return false}
+  applyData(v);setConn('ok','Mode pantau (hanya lihat) · diperbarui '+hm(lastLoad));return true}
 async function loadAdmin(){const r=await gh(cpath()+'?ref='+encodeURIComponent(cfg.branch));
   if(r.status===404){sha=null;applyData(null);return}
   if(!r.ok)throw new Error('GitHub menjawab '+r.status+' saat membaca '+PATH);
