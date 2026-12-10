@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Track survei foto udara</title>
+<title>Track Survei · Altimetri Spasial Teknologi</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<meta name="theme-color" content="#1d2b71">
 <meta name="description" content="Dashboard rencana dan progres survei foto udara multi-project: jadwal harian per personel, peta kerja, dan realisasi pemasangan, pengukuran CP/BM serta terbang per grid.">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,38 +13,56 @@
 <style>
 /* field-ops planning board for aerial survey crews: oxford blue band, white panels, magenta accent.
    Status colours are fixed across map, chips, badges and bars: grey belum, amber rencana, green selesai, red tidak. */
-:root{color-scheme:light;--bg:#fff;--panel:#f2f4f9;--line:#d8dde8;--ink:#0b1433;--mute:#56607e;--navy:#0b1f4b;--acc:#e0115f;
-  --s-belum:#94a3b8;--s-rencana:#f59e0b;--s-selesai:#16a34a;--s-tidak:#dc2626;--aoi:#e11d48}
+:root{color-scheme:light;--bg:#fff;--page:#f4f6fb;--panel:#f2f5fa;--line:#dde3ee;--ink:#101a3f;--mute:#5a6585;
+  --navy:#1d2b71;--blue:#2f6fae;--teal:#2a9d8f;--brand:linear-gradient(120deg,#1d2b71 0%,#24508f 55%,#2a9d8f 100%);--acc:#2f6fae;
+  --s-belum:#94a3b8;--s-rencana:#f59e0b;--s-selesai:#16a34a;--s-tidak:#dc2626;--aoi:#e11d48;
+  --shadow:0 1px 2px rgba(16,26,63,.05),0 10px 28px -14px rgba(16,26,63,.22)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{cursor:not-allowed;opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 [hidden]{display:none!important}
 .wrap{max-width:1360px;margin:0 auto;padding-left:max(3vw,16px);padding-right:max(3vw,16px)}
-header{background:var(--navy);color:#fff;padding:18px 0 14px}
-.hd{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
-.brand a{color:#b9c4e4;text-decoration:none;font-size:14px}
-.brand a:hover{text-decoration:underline}
-h1{font-size:clamp(26px,3.6vw,40px);font-weight:700;text-wrap:balance;margin-top:2px}
-.sub{color:#b9c4e4;margin-top:6px;font-size:15px}
-.dnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dnav button,.dnav input,.hbtn,#projSel{min-height:44px;border-radius:8px;border:1px solid #34487e;background:#13295e;color:#fff;padding:0 12px;font-size:16px}
+/* top bar */
+.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1100}
+.topin{display:flex;align-items:center;gap:10px 16px;min-height:64px;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
+.logo{display:flex;align-items:center;flex:none}
+.logo img{height:40px;width:auto;display:block}
+.app{font:700 14px "Red Hat Display",sans-serif;color:var(--blue);border-left:1px solid var(--line);padding-left:14px;letter-spacing:.04em;text-transform:uppercase}
+.top .sp{flex:1}
+.tbtn,#projSel{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:0 14px;font-size:14px;font-weight:500}
+.tbtn:hover,#projSel:hover{border-color:var(--blue)}
+.tbtn.pri{background:var(--brand);border:0;color:#fff;font-weight:700}
+#projSel{max-width:22em}
+/* hero */
+.hero{background:var(--brand);color:#fff;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-120px;top:-160px;width:520px;height:520px;border-radius:50%;border:56px solid rgba(255,255,255,.06);pointer-events:none}
+.hero .wrap{position:relative;z-index:1;padding-top:26px;padding-bottom:20px}
+.hd{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.crumb{font-size:13px;color:#cfe3f2;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
+.crumb a{color:inherit;text-decoration:none}.crumb a:hover{text-decoration:underline}
+h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top:6px}
+.sub{color:#d9e6f5;margin-top:8px;font-size:15px;max-width:60em}
+.dnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:8px}
+.dnav button,.dnav input{min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;padding:0 12px;font-size:16px}
+.dnav button:hover{background:rgba(255,255,255,.2)}
 .dnav input{color-scheme:dark}
 .dlabel{padding:0 6px;min-width:12em}
-.dlabel b{display:block;font:700 22px/1.15 "Red Hat Display",sans-serif}
-.dlabel span{color:#b9c4e4;font-size:14px}
-.bar2{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px;font-size:14px;color:#b9c4e4}
+.dlabel b{display:block;font:700 21px/1.15 "Red Hat Display",sans-serif}
+.dlabel span{color:#cfe3f2;font-size:14px}
+.bar2{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:16px;font-size:14px;color:#d9e6f5}
 .bar2 .sp{flex:1}
-.conn{display:flex;gap:8px;align-items:center}
+.conn{display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.16);border-radius:20px;padding:4px 12px}
 .conn i{width:9px;height:9px;border-radius:50%;background:#f0b400;flex:none}
-.conn.ok i{background:#3ccf82}.conn.err i{background:#ff6b5e}
-.hbtn{min-height:38px;font-size:14px;background:none;border-color:#fff}
-.hbtn.pri{background:var(--acc);border-color:var(--acc);font-weight:700}
-#projSel{min-height:38px;font-size:14px;max-width:22em}
+.conn.ok i{background:#4ade80}.conn.err i{background:#ff6b5e}
+.hbtn{min-height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font-size:14px;font-weight:500}
+.hbtn:hover{background:rgba(255,255,255,.18)}
 .viewer .adm{display:none!important}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px 28px;padding:20px 0;border-bottom:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px;padding:22px 0 0}
+.kpis>div{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);border-top:4px solid var(--kc,var(--blue))}
 .kl{font-size:14px;color:var(--mute);font-weight:500}
 .kv{font:700 clamp(30px,4vw,40px)/1.1 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
 .kv small{font-size:18px;color:var(--mute);font-weight:500}
@@ -52,7 +72,7 @@ h1{font-size:clamp(26px,3.6vw,40px);font-weight:700;text-wrap:balance;margin-top
 .ks{font-size:13px;color:var(--mute);margin:0}
 .work{display:grid;gap:24px;padding:24px 0}
 @media(min-width:980px){.work{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.mapcol{position:sticky;top:12px;align-self:start}}
-.fig{position:relative;height:clamp(440px,76vh,820px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#dfe5ee}
+.fig{position:relative;height:clamp(440px,76vh,820px);border-radius:16px;overflow:hidden;background:#dfe5ee;box-shadow:var(--shadow)}
 #map{position:absolute;inset:0}
 .mlayer{position:absolute;left:54px;top:10px;z-index:500;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;max-width:calc(100% - 120px);pointer-events:none}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding:10px 2px 0}
@@ -79,7 +99,7 @@ h1{font-size:clamp(26px,3.6vw,40px);font-weight:700;text-wrap:balance;margin-top
 .ptm b{position:absolute;left:calc(100% + 5px);top:50%;transform:translateY(-50%);white-space:nowrap;font:700 12px "Red Hat Text",sans-serif;color:#0b1433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;pointer-events:none}
 .ptm.act{cursor:pointer}
 .side{display:grid;gap:20px;align-content:start}
-.card{background:var(--panel);border-radius:12px;padding:18px}
+.card{background:#fff;border-radius:16px;padding:20px;box-shadow:var(--shadow)}
 .card h2{font-size:24px}
 .lbl{font-size:14px;color:var(--mute);font-weight:500;margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lbl button{border:0;background:none;color:var(--acc);font-weight:700;font-size:14px;min-height:32px;padding:0 4px}
@@ -104,7 +124,8 @@ h1{font-size:clamp(26px,3.6vw,40px);font-weight:700;text-wrap:balance;margin-top
 .tb.hari{box-shadow:inset 0 0 0 3px var(--pc)}
 .dayh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
 .btn{min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--bg);padding:0 14px;font-weight:500;white-space:nowrap}
-.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri{background:var(--brand);border:0;color:#fff;font-weight:700}
+.btn:hover{border-color:var(--blue)}
 .btn.dng{border-color:var(--s-tidak);color:var(--s-tidak)}
 #dSum{margin-top:6px}
 #copyBox{width:100%;min-height:160px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font-size:14px}
@@ -127,7 +148,8 @@ h1{font-size:clamp(26px,3.6vw,40px);font-weight:700;text-wrap:balance;margin-top
 .acts .x{width:40px;padding:0;font-size:20px}
 .note{grid-column:1/-1;width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);font-size:16px}
 .vnote{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
-.track{display:grid;gap:28px;padding:8px 0 40px;border-top:1px solid var(--line)}
+.track{display:grid;gap:24px;padding:4px 0 32px}
+.track>div{background:#fff;border-radius:16px;padding:4px 20px 20px;box-shadow:var(--shadow)}
 .track h2{font-size:24px;margin:20px 0 6px}
 @media(min-width:980px){.track{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 .drow{display:grid;grid-template-columns:7.2em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:42px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:0 4px;font-size:14px}
@@ -148,23 +170,60 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .tact button{min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:13px;white-space:nowrap}
 #flt{margin:8px 0 10px}
 #flt .chip{min-height:38px;font-size:14px}
-footer{font-size:13px;color:var(--mute);padding:0 0 32px}
+#foot{font-size:13px;color:var(--mute);padding:0 0 12px}
+.site{border-top:1px solid var(--line);background:#fff;margin-top:12px}
+.site .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:18px;padding-bottom:22px;font-size:13px;color:var(--mute)}
+.site img{height:30px;width:auto}
+.site b{color:var(--ink)}
+/* point editor */
+.editing .side>.card:not(#ptEdit){display:none}
+.pe{display:grid;gap:6px;max-height:min(58vh,560px);overflow:auto;margin:10px 0;padding-right:4px}
+.peh,.per{display:grid;grid-template-columns:5.4em 6.2em minmax(0,1fr) minmax(0,1fr) 4.6em 40px;gap:6px;align-items:center}
+.peh{font-size:12px;color:var(--mute);font-weight:700;position:sticky;top:0;background:#fff;padding:4px 0;z-index:1}
+.per select,.per input{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:14px;background:#fff;width:100%}
+.per input[readonly]{background:var(--panel);color:var(--mute)}
+.per.on{background:color-mix(in srgb,var(--blue) 10%,transparent);border-radius:8px}
+.per.new input[data-f=id]{border-color:var(--teal)}
+.per .rm{width:40px;height:40px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:18px}
+.ptm.edit .sh{background:#fff;border:3px solid var(--blue);cursor:move}
+.ptm.edit.bm .sh{border-color:var(--navy)}
+.ptm.edit.cors .sh{background:var(--navy)}
+.ptm.edit.mv .sh{background:var(--s-rencana);border-color:#fff}
+.addmode .leaflet-container{cursor:crosshair}
+.acts2{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media(max-width:600px){.peh{display:none}.per{grid-template-columns:5.4em minmax(0,1fr) 40px;padding:6px 0;border-bottom:1px solid var(--line)}.per input[data-f=y],.per input[data-f=x]{grid-column:span 1}}
+.home .hero .wrap{padding-bottom:62px}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr;gap:10px}.stat b{font-size:24px}.top{position:static}.logo img{height:34px}.app{display:none}#projSel{flex:1 1 100%;max-width:none}}
 /* home */
-.homeh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;padding:28px 0 6px}
-.homeh h2{font-size:30px}
-.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(20em,1fr));gap:16px;padding:16px 0 40px}
-.pcard{background:var(--panel);border-radius:12px;padding:18px;display:grid;gap:10px;align-content:start;border:1.5px solid transparent;text-decoration:none;color:inherit}
-.pcard:hover{border-color:var(--ink)}
-.pcard h3{font-size:21px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px;margin-top:-34px;position:relative;z-index:2}
+.stat{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.stat b{display:block;font:700 30px/1.1 "Red Hat Display",sans-serif;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute);font-weight:500}
+.homeh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;padding:28px 0 4px}
+.homeh h2{font-size:28px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(21em,1fr));gap:18px;padding:16px 0 40px}
+.pcard{background:#fff;border-radius:16px;padding:0 20px 18px;display:grid;gap:10px;align-content:start;text-decoration:none;color:inherit;box-shadow:var(--shadow);border:1.5px solid transparent;overflow:hidden;transition:transform .15s,border-color .15s}
+.pcard:before{content:"";display:block;height:6px;margin:0 -20px 6px;background:var(--brand)}
+.pcard:hover{border-color:var(--blue);transform:translateY(-2px)}
+.pch{display:flex;gap:14px;align-items:center}
+.ring{--v:0;width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;background:conic-gradient(var(--s-selesai) calc(var(--v)*1%),#e6eaf2 0);font:700 14px "Red Hat Display",sans-serif}
+.ring:before{content:"";grid-area:1/1;width:44px;height:44px;border-radius:50%;background:#fff}
+.ring span{grid-area:1/1;position:relative}
+.pcard h3{font-size:20px}
 .pcard .cl{font-size:14px;color:var(--mute)}
 .pr{display:grid;grid-template-columns:6.5em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:14px}
 .pr .bar{margin:0}
 .pr .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
-.pcard .meta{font-size:13px;color:var(--mute)}
+.pcard .meta{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:10px}
+.tmpl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:#fff;border:1px dashed var(--blue);border-radius:14px;padding:14px 18px;font-size:14px;color:var(--mute);margin-top:6px}
+.tmpl b{color:var(--ink)}
+.tmpl a{margin-left:auto}
+@media(prefers-reduced-motion:reduce){.pcard{transition:none}.pcard:hover{transform:none}}
 /* dialogs */
 dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);color:var(--ink)}
 dialog::backdrop{background:rgba(7,15,38,.55)}
 .dlg{padding:22px;display:grid;gap:14px}
+dialog .dlg h2{color:var(--navy)}
 .dlg h2{font-size:24px}
 .dlg label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
 .dlg input[type=text],.dlg input[type=password],.dlg textarea,.dlg input[type=file]{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:16px;color:var(--ink);background:var(--bg)}
@@ -189,9 +248,18 @@ dialog::backdrop{background:rgba(7,15,38,.55)}
 </style>
 </head>
 <body class="viewer">
-<header><div class="wrap">
+<header class="top"><div class="wrap topin">
+  <a class="logo" href="#/" aria-label="Altimetri Spasial Teknologi, ke beranda"><img src="assets/altimetri-logo.png" alt="Altimetri Spasial Teknologi" width="180" height="40"></a>
+  <span class="app">Track Survei</span>
+  <span class="sp"></span>
+  <select id="projSel" aria-label="Pilih project"></select>
+  <button class="tbtn" data-act="refresh">Muat ulang</button>
+  <button class="tbtn pri" data-act="login" id="bLogin">Masuk admin</button>
+  <button class="tbtn adm" data-act="logout" id="bLogout">Keluar</button>
+</div></header>
+<section class="hero"><div class="wrap">
   <div class="hd">
-    <div class="brand"><a href="#/" id="homeLink">Track survei foto udara</a><h1 id="title">Semua project</h1><div class="sub" id="sub"></div></div>
+    <div class="brand"><div class="crumb"><a href="#/" id="homeLink">Altimetri Spasial Teknologi</a><span id="crumb2"></span></div><h1 id="title">Monitoring survei foto udara</h1><div class="sub" id="sub"></div></div>
     <div class="dnav" id="dnav" hidden>
       <button data-act="prev" aria-label="Hari sebelumnya">‹</button>
       <div class="dlabel"><b id="dLong">–</b><span id="dRel"></span></div>
@@ -202,18 +270,17 @@ dialog::backdrop{background:rgba(7,15,38,.55)}
   </div>
   <div class="bar2">
     <div class="conn" id="conn"><i></i><span>Memuat…</span></div>
-    <select id="projSel" aria-label="Pilih project"></select>
     <span class="sp"></span>
+    <button class="hbtn adm" data-act="editPts" id="bPts" hidden>Edit titik CP/BM</button>
     <button class="hbtn adm" data-act="editProject" id="bEdit" hidden>Ubah project</button>
-    <button class="hbtn" data-act="refresh">Muat ulang</button>
-    <button class="hbtn pri" data-act="login" id="bLogin">Masuk admin</button>
-    <button class="hbtn adm" data-act="logout" id="bLogout">Keluar</button>
   </div>
-</div></header>
+</div></section>
 
 <main class="wrap" id="home">
+  <div class="stats" id="stats"></div>
   <div class="homeh"><div><h2>Progres project</h2><p class="ks" id="homeSub">Pilih project untuk melihat jadwal dan progres hariannya.</p></div>
     <button class="btn pri adm" data-act="newProject">+ Project baru</button></div>
+  <div class="tmpl adm"><span><b>Template KML</b> untuk project baru: folder CP, BM, CORS, GRID TERBANG, AOI, BASELINE.</span><a class="btn" href="contoh/template-project-survei.kml" download>Unduh template KML</a></div>
   <div class="plist" id="plist"></div>
 </main>
 
@@ -225,6 +292,14 @@ dialog::backdrop{background:rgba(7,15,38,.55)}
       <div class="legend" id="legend"></div>
     </div>
     <div class="side">
+      <section class="card" id="ptEdit" hidden>
+        <h2>Edit titik CP/BM</h2>
+        <p class="hint">Geser titik di peta atau ubah koordinat (derajat desimal WGS84) di tabel. <b>Tambah titik</b> lalu klik lokasinya di peta. Titik yang sudah punya jadwal (ikon gembok) tetap bisa dipindah, tapi tidak bisa diganti nama atau dihapus.</p>
+        <div class="row"><button class="btn" id="peAdd" type="button">+ Tambah titik</button><span class="ks" id="peInfo"></span></div>
+        <div class="pe" id="peList"></div>
+        <p class="derr" id="peErr" hidden></p>
+        <div class="acts2"><button class="btn" id="peCancel" type="button">Batal</button><button class="btn pri" id="peSave" type="button">Simpan titik</button></div>
+      </section>
       <section class="card">
         <h2 id="planTitle">Susun rencana</h2>
         <div class="lbl adm">Personel <button data-act="team">Atur tim</button></div>
@@ -257,8 +332,9 @@ dialog::backdrop{background:rgba(7,15,38,.55)}
       <div class="scroll"><table class="stack" id="all"></table></div>
     </div>
   </section>
-  <footer id="foot"></footer>
+  <p id="foot"></p>
 </div>
+<footer class="site"><div class="wrap"><img src="assets/altimetri-mark.png" alt="" width="30" height="30"><span><b>Altimetri Spasial Teknologi</b> · Track Survei, sistem pemantauan rencana dan progres survei foto udara</span></div></footer>
 
 <dialog id="dLogin"><form class="dlg" id="fLogin" method="dialog">
   <h2>Masuk admin</h2>
@@ -275,6 +351,7 @@ dialog::backdrop{background:rgba(7,15,38,.55)}
   <label>Catatan<textarea id="pNote" maxlength="400"></textarea></label>
   <label><span id="pKmlLbl">File KML</span><input type="file" id="pKml" accept=".kml,application/vnd.google-earth.kml+xml"></label>
   <div class="kmlsum" id="pKmlSum">Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).</div>
+  <a href="contoh/template-project-survei.kml" download class="ks">Unduh template KML contoh</a>
   <p class="derr" id="pErr" hidden></p>
   <div class="acts2"><button type="button" class="btn dng" id="pDel" hidden>Hapus project</button><span class="sp"></span><button type="button" class="btn" data-close>Batal</button><button class="btn pri" type="submit" id="pSave">Simpan</button></div>
 </form></dialog>
@@ -398,28 +475,31 @@ async function loadProject(id,keepView){
     if(!activeTeam().some(p=>p.id===sel.person))sel.person=activeTeam()[0]?.id||null;
     lastLoad=new Date();connNow();showProject();if(fresh&&!keepView)fitMap()}
   catch(e){if(e.status===404){toast('Project tidak ditemukan');location.hash='#/';return}setConn('err','Gagal memuat project: '+e.message)}}
-async function poll(){clearTimeout(pollT);if(!document.hidden){if(P&&!saving&&!nPending())await loadProject(P.project.id,true);else if(!P)await loadList()}pollT=setTimeout(poll,60000)}
+async function poll(){clearTimeout(pollT);if(!document.hidden&&!PE){if(P&&!saving&&!nPending())await loadProject(P.project.id,true);else if(!P)await loadList()}pollT=setTimeout(poll,60000)}
 
 /* ---------- routing ---------- */
-function route(){const m=location.hash.match(/^#\/p\/([\w-]+)/);
+function route(){if(PE)endEdit(true);const m=location.hash.match(/^#\/p\/([\w-]+)/);
   if(m){if(!P||P.project.id!==m[1]){P=null;G=null;tasks={};pending={};$('#home').hidden=true;$('#proj').hidden=false;setConn('','Memuat project…')}loadProject(m[1])}
   else{P=null;G=null;showHome();loadList()}}
-function showHome(){$('#home').hidden=false;$('#proj').hidden=true;$('#dnav').hidden=true;$('#bEdit').hidden=true;$('#title').textContent='Semua project';$('#sub').textContent='Rencana dan progres survei foto udara';renderSel();renderHome();document.title='Track survei foto udara'}
-function showProject(){$('#home').hidden=true;$('#proj').hidden=false;$('#dnav').hidden=false;$('#bEdit').hidden=!me.admin;
+function showHome(){if(PE)endEdit(true);document.body.classList.add('home');$('#home').hidden=false;$('#proj').hidden=true;$('#dnav').hidden=true;$('#bEdit').hidden=true;$('#bPts').hidden=true;$('#crumb2').textContent='';$('#title').textContent='Monitoring rencana & progres survei foto udara';$('#sub').textContent='Jadwal harian tim, peta kerja, dan realisasi pemasangan, pengukuran CP/BM serta terbang per grid untuk setiap project.';renderSel();renderHome();document.title='Track Survei · Altimetri Spasial Teknologi'}
+function showProject(){document.body.classList.remove('home');$('#home').hidden=true;$('#proj').hidden=false;$('#dnav').hidden=false;$('#bEdit').hidden=!me.admin;$('#bPts').hidden=!me.admin;$('#crumb2').textContent=' / Project';
   const p=P.project,c=p.counts||{};$('#title').textContent=p.name;
   $('#sub').textContent=[p.client,c.gridN?c.gridN+' grid terbang':'',c.cp?c.cp+' CP':'',c.bm?c.bm+' BM':'',c.cors&&c.cors.length?'CORS '+c.cors.join(', '):''].filter(Boolean).join(' · ');
-  document.title=p.name+' · Track survei';renderSel();render()}
+  document.title=p.name+' · Track Survei Altimetri';renderSel();render()}
 function renderSel(){const s=$('#projSel');const cur=P?P.project.id:'';
   s.innerHTML=`<option value="">Semua project</option>`+projects.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+(P&&!projects.some(p=>p.id===cur)?`<option value="${esc(cur)}">${esc(P.project.name)}</option>`:'');s.value=cur}
 
 /* ---------- home ---------- */
 function renderHome(){const el=$('#plist');
+  const sum=(f)=>projects.reduce((a,p)=>a+f(p),0),tot=sum(p=>TORD.reduce((a,t)=>a+p.prog[t].total,0)),dn=sum(p=>TORD.reduce((a,t)=>a+p.prog[t].done,0));
+  $('#stats').innerHTML=`<div class="stat"><b>${projects.length}</b><span>Project</span></div><div class="stat"><b>${sum(p=>p.prog.pasang.total)}</b><span>Titik CP/BM</span></div><div class="stat"><b>${sum(p=>p.prog.terbang.total)}</b><span>Grid terbang</span></div><div class="stat"><b>${tot?Math.round(dn/tot*100)+'%':'–'}</b><span>Progres seluruh pekerjaan</span></div>`;
   $('#homeSub').textContent=projects.length?`${projects.length} project. Pilih project untuk melihat jadwal dan progres hariannya.`:'';
   if(!projects.length){el.innerHTML=`<p class="empty">${me.admin?'Belum ada project. Klik "+ Project baru" lalu unggah KML.':'Belum ada project.'}</p>`;return}
   el.innerHTML=projects.map(p=>{const rows=TORD.filter(ty=>p.prog[ty].total).map(ty=>{const g=p.prog[ty],u=ty==='terbang'?'grid':'titik';
       return `<div class="pr"><span>${TY[ty]}</span><span class="bar"><i class="bd" style="width:${g.done/g.total*100}%"></i><i class="bp" style="width:${g.plan/g.total*100}%"></i></span><span class="n">${g.done}/${g.total}</span></div>`}).join('');
     const r=p.real,n=r.s+r.f+r.w;
-    return `<a class="pcard" href="#/p/${esc(p.id)}"><div><h3>${esc(p.name)}</h3>${p.client?`<div class="cl">${esc(p.client)}</div>`:''}</div>${rows}
+    const T=TORD.reduce((a,t)=>a+p.prog[t].total,0),D=TORD.reduce((a,t)=>a+p.prog[t].done,0),pc=T?Math.round(D/T*100):0;
+    return `<a class="pcard" href="#/p/${esc(p.id)}"><div class="pch"><div class="ring" style="--v:${pc}" title="Progres seluruh pekerjaan"><span>${pc}%</span></div><div><h3>${esc(p.name)}</h3>${p.client?`<div class="cl">${esc(p.client)}</div>`:''}</div></div>${rows}
       <div class="meta">Realisasi s.d. hari ini: <b>${n?Math.round(r.s/n*100)+'%':'–'}</b>${n?` (${r.s} dari ${n} tugas)`:''} · ${p.team.filter(t=>t.active!==false).length} personel${p.last?' · aktivitas terakhir '+esc(fmtShort(p.last)):''}</div></a>`}).join('')}
 
 /* ---------- render project ---------- */
@@ -429,9 +509,9 @@ function renderHead(){$('#dLong').textContent=fmtLong(sel.date);$('#dRel').textC
   $('#dSum').textContent=l.length?`${fmtLong(sel.date)} · ${l.length} tugas untuk ${new Set(l.map(t=>t.person)).size} orang`:`${fmtLong(sel.date)} · belum ada tugas`}
 function renderKpi(){const td=today();
   const k=TORD.filter(ty=>G.TG[ty].length).map(ty=>{const ids=G.TG[ty];let done=0,plan=0;for(const id of ids){const ts=IX[ty+'|'+id]||[];if(ts.some(t=>t.status==='selesai'))done++;else if(ts.some(t=>t.status==='rencana'))plan++}
-    const u=ty==='terbang'?'grid':'titik';return `<div><div class="kl">${TY[ty]}</div><div class="kv">${done}<small> / ${ids.length} ${u}</small></div><div class="bar"><i class="bd" style="width:${done/ids.length*100}%"></i><i class="bp" style="width:${plan/ids.length*100}%"></i></div><div class="ks">${plan} rencana · ${ids.length-done-plan} belum</div></div>`});
+    const u=ty==='terbang'?'grid':'titik';return `<div style="--kc:${{pasang:'#2f6fae',ukur:'#2a9d8f',terbang:'#1d2b71'}[ty]}"><div class="kl">${TY[ty]}</div><div class="kv">${done}<small> / ${ids.length} ${u}</small></div><div class="bar"><i class="bd" style="width:${done/ids.length*100}%"></i><i class="bp" style="width:${plan/ids.length*100}%"></i></div><div class="ks">${plan} rencana · ${ids.length-done-plan} belum</div></div>`});
   const past=Object.values(tasks).filter(t=>t.date<=td),s=past.filter(t=>t.status==='selesai').length,f=past.filter(t=>t.status==='tidak').length,w=past.filter(t=>t.status==='rencana').length,n=s+f+w;
-  k.push(`<div><div class="kl">Realisasi rencana s.d. hari ini</div><div class="kv">${n?Math.round(s/n*100)+'%':'–'}<small> ${n?s+' dari '+n+' tugas':''}</small></div><div class="bar">${n?`<i class="bd" style="width:${s/n*100}%"></i><i class="bt" style="width:${f/n*100}%"></i><i class="bw" style="width:${w/n*100}%"></i>`:''}</div><div class="ks">${s} terlaksana · ${f} tidak · ${w} belum dilaporkan</div></div>`);
+  k.push(`<div style="--kc:var(--s-selesai)"><div class="kl">Realisasi rencana s.d. hari ini</div><div class="kv">${n?Math.round(s/n*100)+'%':'–'}<small> ${n?s+' dari '+n+' tugas':''}</small></div><div class="bar">${n?`<i class="bd" style="width:${s/n*100}%"></i><i class="bt" style="width:${f/n*100}%"></i><i class="bw" style="width:${w/n*100}%"></i>`:''}</div><div class="ks">${s} terlaksana · ${f} tidak · ${w} belum dilaporkan</div></div>`);
   $('#kpis').innerHTML=k.join('')}
 function renderPlanner(){const l=tasksOn(sel.date),adm=me.admin;
   if(!G.TG[sel.type].length)sel.type=TORD.find(t=>G.TG[t].length)||'pasang';
@@ -503,7 +583,7 @@ function buildMap(){initMap();if(!map||mapBuilt)return;mapBuilt=true;Object.valu
   for(const p of G.PTS){const mk=L.marker([p.y,p.x],{icon:ptIcon(p,'belum'),riseOnHover:true,zIndexOffset:500}).addTo(layers.pts);
     mk.on('click',()=>{if(sel.type!=='terbang')toggle(p.id);else toast('Pilih tugas Pemasangan atau Pengukuran untuk menjadwalkan titik')});LP[p.id]=mk}
   for(const c of G.CORS)L.marker([c.y,c.x],{icon:ptIcon(c,''),interactive:false}).addTo(layers.pts)}
-function fitMap(){if(!map)return;const b=[];G.geo.aoi.forEach(c=>b.push([c[1],c[0]]));G.GR.forEach(g=>g.c0.forEach(c=>b.push([c[1],c[0]])));G.PTS.forEach(p=>b.push([p.y,p.x]));if(b.length)map.fitBounds(b,{padding:[20,20]})}
+function fitMap(){if(!map)return;map.invalidateSize({pan:false});const b=[];G.geo.aoi.forEach(c=>b.push([c[1],c[0]]));G.GR.forEach(g=>g.c0.forEach(c=>b.push([c[1],c[0]])));G.PTS.forEach(p=>b.push([p.y,p.x]));if(b.length)map.fitBounds(b,{padding:[20,20]})}
 function styleMap(){if(!window.L){$('#mlayer').textContent='Peta tidak bisa dimuat';return}
   const firstBuild=!mapBuilt;buildMap();if(firstBuild)fitMap();
   const ty=sel.type,fly=ty==='terbang';map.getContainer().classList.toggle('nogl',!fly);
@@ -576,7 +656,53 @@ $('#fTeam').addEventListener('submit',async e=>{e.preventDefault();if(!tmDraft.s
     if(!activeTeam().some(p=>p.id===sel.person))sel.person=activeTeam()[0]?.id||null;$('#dTeam').close();toast('Tim disimpan');render();loadList()}
   catch(x){$('#tErr').textContent=x.message;$('#tErr').hidden=false}});
 
-function applyAdmin(){document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.admin;$('#bEdit').hidden=!me.admin||!P;$('#bLogout').textContent='Keluar ('+(me.user||'')+')';connNow();if(P)render();else renderHome()}
+function applyAdmin(){document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.admin;$('#bEdit').hidden=!me.admin||!P;$('#bPts').hidden=!me.admin||!P;if(!me.admin&&PE)endEdit(true);$('#bLogout').textContent='Keluar ('+(me.user||'')+')';connNow();if(P)render();else renderHome()}
+
+/* ---------- point editor (admin) ---------- */
+let PE=null;
+const usedPts=()=>new Set(Object.values(tasks).filter(t=>t.type!=='terbang').map(t=>t.target));
+function startEdit(){if(!me.admin||!P||!map)return;const used=usedPts();
+  PE={pts:G.geo.pts.map(p=>({...p,lock:p.k!=='CORS'&&used.has(p.id),orig:p.id})),add:false,layer:L.layerGroup().addTo(map),mk:[],dirty:false};
+  layers.pts.remove();$('#proj').classList.add('editing');$('#ptEdit').hidden=false;$('#peErr').hidden=true;$('#bPts').hidden=true;
+  map.on('click',peClick);drawPE();$('#ptEdit').scrollIntoView({behavior:'smooth',block:'nearest'})}
+function endEdit(silent){if(!PE)return;map.off('click',peClick);PE.layer.remove();layers.pts.addTo(map);PE=null;document.body.classList.remove('addmode');
+  $('#proj').classList.remove('editing');$('#ptEdit').hidden=true;$('#bPts').hidden=!me.admin||!P;if(!silent)render()}
+function peMarker(p,i){const mk=L.marker([p.y,p.x],{draggable:true,icon:ptIcon(p,'edit'),zIndexOffset:800,title:p.id});
+  mk.on('dragend',()=>{const ll=mk.getLatLng();p.y=+ll.lat.toFixed(7);p.x=+ll.lng.toFixed(7);PE.dirty=true;const r=$('#peList').querySelector(`.per[data-i="${i}"]`);if(r){r.querySelector('[data-f=y]').value=p.y;r.querySelector('[data-f=x]').value=p.x;hiRow(i)}});
+  mk.on('click',()=>hiRow(i,true));return mk}
+function hiRow(i,scroll){$('#peList').querySelectorAll('.per').forEach(r=>r.classList.toggle('on',r.dataset.i==i));const r=$('#peList').querySelector(`.per[data-i="${i}"]`);if(r&&scroll)r.scrollIntoView({block:'nearest'})}
+function drawPE(){PE.layer.clearLayers();PE.mk=PE.pts.map((p,i)=>peMarker(p,i).addTo(PE.layer));
+  const n=k=>PE.pts.filter(p=>p.k===k).length;$('#peInfo').textContent=`${n('CP')} CP · ${n('BM')} BM · ${n('CORS')} CORS`;
+  const order=PE.pts.map((p,i)=>i).sort((a,b)=>({CORS:0,BM:1,CP:2}[PE.pts[a].k]-{CORS:0,BM:1,CP:2}[PE.pts[b].k])||nat(PE.pts[a].id,PE.pts[b].id));
+  $('#peList').innerHTML='<div class="peh"><span>Jenis</span><span>Nama</span><span>Lintang</span><span>Bujur</span><span>Tinggi</span><span></span></div>'+order.map(i=>{const p=PE.pts[i];
+    return `<div class="per ${p.orig?'':'new'}" data-i="${i}"><select data-f="k" aria-label="Jenis ${esc(p.id)}" ${p.lock?'disabled':''}>${['CP','BM','CORS'].map(k=>`<option ${k===p.k?'selected':''}>${k}</option>`).join('')}</select>
+      <input data-f="id" value="${esc(p.id)}" maxlength="24" aria-label="Nama titik" ${p.lock?'readonly title="Sudah punya jadwal, nama dikunci"':''}>
+      <input data-f="y" value="${p.y}" inputmode="decimal" aria-label="Lintang ${esc(p.id)}"><input data-f="x" value="${p.x}" inputmode="decimal" aria-label="Bujur ${esc(p.id)}"><input data-f="h" value="${p.h||0}" inputmode="decimal" aria-label="Tinggi ${esc(p.id)}">
+      ${p.lock?'<span title="Sudah punya jadwal" style="text-align:center">🔒</span>':`<button type="button" class="rm" data-rmpt="${i}" aria-label="Hapus ${esc(p.id)}">×</button>`}</div>`}).join('')}
+function nextName(k){let mx=0;for(const p of PE.pts){const m=p.id.match(new RegExp('^'+k+'(\\d+)$','i'));if(m)mx=Math.max(mx,+m[1])}return k+String(mx+1).padStart(2,'0')}
+function peClick(e){if(!PE||!PE.add)return;PE.add=false;document.body.classList.remove('addmode');
+  const p={id:nextName('CP'),k:'CP',x:+e.latlng.lng.toFixed(7),y:+e.latlng.lat.toFixed(7),h:0,lock:false,orig:null};PE.pts.push(p);PE.dirty=true;drawPE();
+  const i=PE.pts.length-1;hiRow(i,true);const inp=$('#peList').querySelector(`.per[data-i="${i}"] [data-f=id]`);if(inp){inp.focus();inp.select()}toast(p.id+' ditambahkan. Ubah nama atau jenisnya bila perlu')}
+$('#peAdd').addEventListener('click',()=>{if(!PE)return;PE.add=!PE.add;document.body.classList.toggle('addmode',PE.add);if(PE.add)toast('Klik lokasi titik baru di peta')});
+$('#peCancel').addEventListener('click',()=>{if(PE&&PE.dirty&&!confirm('Batalkan semua perubahan titik?'))return;endEdit()});
+$('#peList').addEventListener('change',e=>{const r=e.target.closest('.per');if(!r||!PE)return;const i=+r.dataset.i,p=PE.pts[i],f=e.target.dataset.f;let v=e.target.value.trim();PE.dirty=true;
+  if(f==='k'){p.k=v;if(!p.orig&&/^CP\d+$|^BM\d+$/i.test(p.id)){const old=p.id;p.id='';p.id=nextName(v==='CORS'?'CORS':v);if(old===p.id)p.id=old}drawPE();hiRow(i);return}
+  if(f==='id'){p.id=v.replace(/[^\w.\- ]/g,'').slice(0,24);e.target.value=p.id;PE.mk[i].setIcon(ptIcon(p,'edit'));return}
+  v=Number(v.replace(',','.'));if(!isFinite(v)){e.target.value=p[f];return}p[f]=+v.toFixed(f==='h'?3:7);e.target.value=p[f];
+  if(f!=='h'){PE.mk[i].setLatLng([p.y,p.x]);PE.mk[i].setIcon(ptIcon(p,'edit mv'));setTimeout(()=>PE&&PE.mk[i]&&PE.mk[i].setIcon(ptIcon(p,'edit')),900)}});
+$('#peList').addEventListener('click',e=>{const b=e.target.closest('[data-rmpt]');if(b){const i=+b.dataset.rmpt;PE.pts.splice(i,1);PE.dirty=true;drawPE();return}const r=e.target.closest('.per');if(r&&PE){const p=PE.pts[+r.dataset.i];hiRow(+r.dataset.i);if(p)map.panTo([p.y,p.x])}});
+$('#peSave').addEventListener('click',async()=>{if(!PE)return;const err=m=>{$('#peErr').textContent=m;$('#peErr').hidden=false};$('#peErr').hidden=true;
+  const pts=PE.pts.map(p=>({id:p.id.trim(),k:p.k,x:p.x,y:p.y,h:p.h||0}));
+  if(pts.some(p=>!p.id))return err('Ada titik tanpa nama');
+  const bad=pts.find(p=>!(p.y>=-90&&p.y<=90&&p.x>=-180&&p.x<=180));if(bad)return err('Koordinat '+bad.id+' tidak valid');
+  const seen=new Set();for(const p of pts){const key=(p.k==='CORS'?'C:':'T:')+p.id.toUpperCase();if(seen.has(key))return err('Nama '+p.id+' dipakai lebih dari satu titik');seen.add(key)}
+  for(const id of usedPts())if(!pts.some(p=>p.k!=='CORS'&&p.id===id))return err(id+' punya jadwal dan tidak boleh dihapus atau diganti nama');
+  const by=Object.fromEntries(pts.map(p=>[p.id,p])),oldNames=new Set(G.geo.pts.map(p=>p.id));
+  let lines=G.geo.lines.map(l=>{const[a,b]=l.id.split('-');if(by[a]&&by[b])return{...l,c:[[by[a].x,by[a].y],[by[b].x,by[b].y]]};if((a&&oldNames.has(a)&&!by[a])||(b&&oldNames.has(b)&&!by[b]))return null;return l}).filter(Boolean);
+  const cors=pts.find(p=>p.k==='CORS');if(cors&&G.geo.lines.length)for(const b of pts.filter(p=>p.k==='BM'))if(!lines.some(l=>l.id.split('-').includes(b.id)))lines.push({id:cors.id+'-'+b.id,c:[[cors.x,cors.y],[b.x,b.y]]});
+  const btn=$('#peSave');btn.disabled=true;
+  try{const pid=P.project.id;await api('projects?id='+encodeURIComponent(pid),{method:'PUT',body:{geo:{...G.geo,pts,lines}}});endEdit(true);toast('Titik disimpan');await loadProject(pid,true);loadList()}
+  catch(x){err(x.message)}finally{btn.disabled=false}});
 
 /* ---------- exports ---------- */
 function dayText(){const l=tasksOn(sel.date);let o=`*Jadwal survei foto udara*\n${P.project.name}\n${fmtLong(sel.date)}\n`;
@@ -603,17 +729,19 @@ function exportSvg(){const d=sel.date,l=tasksOn(d).sort(cmpTask),E=G.EXT;const M
   m+=G.PTS.map(p=>{const ts=pt[p.id],x=X(p.m),y=Y(p.m),r=ts?8:4.5,c=ts?pcol(ts[0].person):'#ffffff';const sh=p.k==='BM'?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"`:`<circle cx="${x}" cy="${y}" r="${r}"`;
     const lab=ts?`${p.id} (${ts.map(t=>t.type==='pasang'?'P':'U').join('+')})`:p.id;return `${sh} fill="${c}" stroke="${ts?'#ffffff':'#0b1433'}" stroke-width="${ts?2:1.2}"/><text x="${x+r+4}" y="${y+5}" font-size="${ts?15:11}" font-weight="${ts?700:400}" fill="#0b1433" stroke="#eef2f8" stroke-width="3" paint-order="stroke">${esc(lab)}</text>`}).join('')+'</g>';
   const km=1000/s;m+=`<g transform="translate(${MX+MW-40},${MY+24})"><path d="M0 0 L11 30 L0 23 L-11 30Z" fill="#0b1433"/><text y="48" text-anchor="middle" font-size="15" font-weight="700" fill="#0b1433">U</text></g><g transform="translate(${MX+24},${MY+MH-28})"><rect width="${km}" height="8" fill="#0b1433"/><rect width="${km/2}" height="8" fill="#fff" stroke="#0b1433"/><text y="-7" font-size="13" fill="#0b1433">0</text><text x="${km}" y="-7" font-size="13" text-anchor="middle" fill="#0b1433">1 km</text></g>`;
-  let y=86,r=`<text x="${RX}" y="${y}" font-size="34" font-weight="700" fill="#0b1f4b">Rencana kerja survei foto udara</text>`;y+=42;
-  r+=`<text x="${RX}" y="${y}" font-size="25" font-weight="700" fill="#e0115f">${esc(fmtLong(d))}</text>`;y+=30;
+  let y=126,r=`<text x="${RX}" y="${y}" font-size="34" font-weight="700" fill="#1d2b71">Rencana kerja survei foto udara</text>`;y+=42;
+  r+=`<text x="${RX}" y="${y}" font-size="25" font-weight="700" fill="#2a9d8f">${esc(fmtLong(d))}</text>`;y+=30;
   wrapT(P.project.name+(P.project.client?' · '+P.project.client:'')+' · '+l.length+' tugas',58).forEach(x=>{r+=`<text x="${RX}" y="${y}" font-size="16" fill="#56607e">${esc(x)}</text>`;y+=22});y+=28;
   const pids=[...new Set([...activeTeam().map(p=>p.id),...l.map(t=>t.person)])];
   pids.forEach(i=>{const ts=l.filter(t=>t.person===i);r+=`<circle cx="${RX+8}" cy="${y-8}" r="8" fill="${pcol(i)}"/><text x="${RX+26}" y="${y}" font-size="23" font-weight="700" fill="#0b1433">${esc(pname(i))}</text>`;y+=30;
     if(!ts.length){r+=`<text x="${RX+26}" y="${y}" font-size="17" fill="#56607e">Tidak ada tugas</text>`;y+=40;return}
     TORD.forEach(ty=>{const ids=ts.filter(t=>t.type===ty).map(t=>t.target);if(ids.length)wrapT(TY[ty]+': '+ids.join(', '),62).forEach(x=>{r+=`<text x="${RX+26}" y="${y}" font-size="18" fill="#0b1433" xml:space="preserve">${esc(x)}</text>`;y+=26})});y+=22});
   const H0=Math.max(1200,y+120);
-  r+=`<text x="${RX}" y="${H0-92}" font-size="15" fill="#56607e">Lingkaran = CP, kotak = BM. (P) pemasangan, (U) pengukuran. Grid berwarna = jadwal terbang.</text><text x="${RX}" y="${H0-68}" font-size="15" fill="#56607e">Warna mengikuti personel. Garis putus merah = batas AOI. Koordinat WGS84.</text><text x="${RX}" y="${H0-44}" font-size="13" fill="#8a93ad">Dibuat ${esc(new Date().toLocaleString('id-ID'))}</text>`;
+  r+=`<text x="${RX}" y="${H0-92}" font-size="15" fill="#56607e">Lingkaran = CP, kotak = BM. (P) pemasangan, (U) pengukuran. Grid berwarna = jadwal terbang.</text><text x="${RX}" y="${H0-68}" font-size="15" fill="#56607e">Warna mengikuti personel. Garis putus merah = batas AOI. Koordinat WGS84.</text><text x="${RX}" y="${H0-44}" font-size="13" fill="#8a93ad">Dibuat ${esc(new Date().toLocaleString('id-ID'))} · Altimetri Spasial Teknologi</text>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${H0}" viewBox="0 0 1600 ${H0}" font-family="Arial, Helvetica, sans-serif"><rect width="1600" height="${H0}" fill="#ffffff"/>${m}${r}</svg>`}
-async function png(){if(!tasksOn(sel.date).length)toast('Peta dibuat tanpa tugas: tanggal ini masih kosong');const str=exportSvg();const url=URL.createObjectURL(new Blob([str],{type:'image/svg+xml'}));let blob=null;
+let logoData=null;async function logoUri(){if(logoData)return logoData;try{const b=await (await fetch('assets/altimetri-logo.png')).blob();logoData=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){logoData=''}return logoData}
+async function png(){if(!tasksOn(sel.date).length)toast('Peta dibuat tanpa tugas: tanggal ini masih kosong');const lg=await logoUri();let str=exportSvg();
+  if(lg)str=str.replace('</svg>',`<image href="${lg}" x="1310" y="22" width="260" height="58"/></svg>`);const url=URL.createObjectURL(new Blob([str],{type:'image/svg+xml'}));let blob=null;
   try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas'),sc=1.5;c.width=img.naturalWidth*sc;c.height=img.naturalHeight*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0);blob=await new Promise(res=>c.toBlob(res,'image/png'))}catch(e){blob=null}finally{URL.revokeObjectURL(url)}
   const fn=`peta-${slug(P.project.name)}-${sel.date}`;if(blob)save(fn+'.png',blob);else save(fn+'.svg',str)}
 
@@ -624,7 +752,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'copy':copyText();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;
   case'refresh':P?loadProject(P.project.id,true):loadList();break;case'login':openLogin();break;
   case'logout':(async()=>{if(saving||nPending()){await flush();if(nPending()&&!confirm('Ada perubahan yang belum tersimpan. Tetap keluar?'))return}try{await api('auth',{method:'DELETE'})}catch(x){}me={...me,admin:false,user:null};pending={};applyAdmin();toast('Keluar dari mode admin')})();break;
-  case'newProject':openProject();break;case'editProject':if(P)openProject(P.project);break;case'team':if(P)openTeam();break}});
+  case'newProject':openProject();break;case'editPts':if(P&&!PE)startEdit();break;case'editProject':if(P)openProject(P.project);break;case'team':if(P)openTeam();break}});
 $('#date').addEventListener('change',e=>setDate(e.target.value));
 $('#projSel').addEventListener('change',e=>{location.hash=e.target.value?'#/p/'+e.target.value:'#/'});
 document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.note;if(me.admin&&n&&tasks[n]){const v=e.target.value.slice(0,300);if(v!==tasks[n].note)put({...tasks[n],note:v,ts:Date.now()})}});

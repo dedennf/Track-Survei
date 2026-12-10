@@ -2,7 +2,11 @@
 
 Dashboard rencana dan progres survei foto udara untuk **banyak project**. Admin membuat project dengan mengunggah KML, mengatur tim (jumlah personel bebas), lalu menyusun jadwal harian. Selain admin, siapa pun yang punya link bisa memantau progres setiap project per hari tanpa bisa mengubah apa pun.
 
+Website resmi **Altimetri Spasial Teknologi**.
+
 Fitur utama:
+- Template KML siap pakai untuk project baru (`contoh/template-project-survei.kml`, bisa diunduh dari beranda dan form project).
+- Editor titik CP/BM/CORS: geser titik di peta, ubah koordinat di tabel, tambah atau hapus titik. Titik yang sudah punya jadwal dikunci namanya. Baseline ke CORS ikut menyesuaikan.
 - Daftar project dengan progres pemasangan, pengukuran, terbang, dan % realisasi.
 - Peta Leaflet dengan basemap **Citra satelit Esri**, **Topografi Esri**, dan **OpenStreetMap** (pilih lewat ikon lapisan di kanan atas peta).
 - Simbologi status yang konsisten di peta, daftar target, badge, dan grafik: **abu-abu = belum**, **oranye = rencana**, **hijau = selesai**, **merah = tidak terlaksana**. Garis tebal berwarna personel = jadwal pada tanggal yang dipilih.
@@ -18,7 +22,8 @@ Fitur utama:
 | `api/*.js` | Vercel Functions: `auth` (login), `projects` (daftar, buat, ubah, hapus), `project` (detail satu project), `tasks` (simpan jadwal). Akses database ada di `api/_store.js` |
 | Database | **Upstash Redis** lewat Vercel Marketplace (paket Free cukup) |
 | `vendor/leaflet` | Pustaka peta Leaflet 1.9.4 (BSD-2) |
-| `contoh/` | KML contoh: `SURVEI PLAN_KALTIM_REVISI.kml` |
+| `contoh/` | `template-project-survei.kml` (template kosong berstruktur benar) dan `SURVEI PLAN_KALTIM_REVISI.kml` (contoh nyata) |
+| `assets/` | Logo, ikon, dan favicon Altimetri Spasial Teknologi |
 | `dev-server.js` | Server lokal untuk uji coba (tidak dipakai di Vercel) |
 
 Kunci di Redis: `tsv:projects` (data project dan tim), `tsv:geo:<id>` (geometri KML), `tsv:tasks:<id>` (satu entri per tugas), `tsv:login:<ip>` (pembatas percobaan login). Karena tiap tugas disimpan terpisah, dua admin yang mengubah tugas berbeda tidak saling menimpa.
@@ -69,10 +74,11 @@ Tab **Deployments** → titik tiga pada deploy terbaru → **Redeploy**. Variabe
 ## Cara pakai
 1. Buka situs, klik **Masuk admin**, isi username dan password.
 2. **+ Project baru** → isi nama, klien, unggah KML → **Simpan**. Ringkasan isi KML tampil sebelum disimpan.
-3. Di halaman project: **Atur tim** untuk menambah, mengganti nama/warna, atau menonaktifkan personel.
-4. Pilih tanggal, personel, dan jenis tugas, lalu klik titik/grid di peta atau di daftar. Klik lagi untuk membatalkan.
-5. Setelah kerja lapangan, tandai **Terlaksana** atau **Tidak** dan isi catatan. Tugas yang tidak terlaksana bisa **Jadwalkan ulang** dari tabel Lacak semua tugas.
-6. **Ubah project** (di header) untuk mengganti nama, mengganti KML, atau menghapus project.
+3. Bila ada perubahan posisi atau penambahan titik di lapangan: tombol **Edit titik CP/BM** di bagian atas halaman project.
+4. Di halaman project: **Atur tim** untuk menambah, mengganti nama/warna, atau menonaktifkan personel.
+5. Pilih tanggal, personel, dan jenis tugas, lalu klik titik/grid di peta atau di daftar. Klik lagi untuk membatalkan.
+6. Setelah kerja lapangan, tandai **Terlaksana** atau **Tidak** dan isi catatan. Tugas yang tidak terlaksana bisa **Jadwalkan ulang** dari tabel Lacak semua tugas.
+7. **Ubah project** (di header) untuk mengganti nama, mengganti KML, atau menghapus project.
 
 Pengunjung tanpa login melihat daftar project dan setiap project dalam mode pantau. Data dimuat ulang otomatis tiap 1 menit.
 

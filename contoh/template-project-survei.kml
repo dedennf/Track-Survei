@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+	<name>TEMPLATE PROJECT SURVEI</name>
+	<description>Template KML Track Survei - Altimetri Spasial Teknologi.
+Ganti isi setiap folder dengan data project. Nama folder WAJIB sama: CP, BM, CORS, GRID TERBANG, AOI, BASELINE (opsional).
+- CP dan BM: Point, nama unik (CP01, BM01, ...). Ketinggian (z) opsional.
+- CORS: Point stasiun referensi.
+- GRID TERBANG: Polygon per area terbang, nama unik (A1, A2, ...).
+- AOI: satu Polygon batas area.
+- BASELINE: LineString bernama CORS-BM (mis. CORS1-BM01), opsional.
+Di Google Earth Pro simpan dengan klik kanan folder dokumen, Save Place As, pilih tipe Kml (*.kml), bukan .kmz.</description>
+	<Style id="grid"><LineStyle><color>ff0000ff</color><width>2</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<Style id="aoi"><LineStyle><color>ff0000ff</color><width>3</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<Style id="base"><LineStyle><color>ffffffff</color><width>1.5</width></LineStyle></Style>
+	<Folder>
+		<name>CP</name>
+		<Placemark>
+			<name>CP01</name>
+			<Point><coordinates>116.8020000,0.2020000,0</coordinates></Point>
+		</Placemark>
+		<Placemark>
+			<name>CP02</name>
+			<Point><coordinates>116.8100000,0.2030000,0</coordinates></Point>
+		</Placemark>
+		<Placemark>
+			<name>CP03</name>
+			<Point><coordinates>116.8160000,0.2040000,0</coordinates></Point>
+		</Placemark>
+		<Placemark>
+			<name>CP04</name>
+			<Point><coordinates>116.8030000,0.2100000,0</coordinates></Point>
+		</Placemark>
+		<Placemark>
+			<name>CP05</name>
+			<Point><coordinates>116.8150000,0.2100000,0</coordinates></Point>
+		</Placemark>
+	</Folder>
+	<Folder>
+		<name>BM</name>
+		<Placemark>
+			<name>BM01</name>
+			<Point><coordinates>116.8080000,0.2070000,0</coordinates></Point>
+		</Placemark>
+		<Placemark>
+			<name>BM02</name>
+			<Point><coordinates>116.8120000,0.2105000,0</coordinates></Point>
+		</Placemark>
+	</Folder>
+	<Folder>
+		<name>CORS</name>
+		<Placemark>
+			<name>CORS1</name>
+			<Point><coordinates>116.7500000,0.1800000,0</coordinates></Point>
+		</Placemark>
+	</Folder>
+	<Folder>
+		<name>GRID TERBANG</name>
+		<Placemark>
+			<name>A1</name>
+			<styleUrl>#grid</styleUrl>
+			<Polygon><outerBoundaryIs><LinearRing><coordinates>116.8000000,0.2000000,0 116.8060000,0.2000000,0 116.8060000,0.2060000,0 116.8000000,0.2060000,0 116.8000000,0.2000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+		</Placemark>
+		<Placemark>
+			<name>A2</name>
+			<styleUrl>#grid</styleUrl>
+			<Polygon><outerBoundaryIs><LinearRing><coordinates>116.8060000,0.2000000,0 116.8120000,0.2000000,0 116.8120000,0.2060000,0 116.8060000,0.2060000,0 116.8060000,0.2000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+		</Placemark>
+		<Placemark>
+			<name>A3</name>
+			<styleUrl>#grid</styleUrl>
+			<Polygon><outerBoundaryIs><LinearRing><coordinates>116.8120000,0.2000000,0 116.8180000,0.2000000,0 116.8180000,0.2060000,0 116.8120000,0.2060000,0 116.8120000,0.2000000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+		</Placemark>
+		<Placemark>
+			<name>A4</name>
+			<styleUrl>#grid</styleUrl>
+			<Polygon><outerBoundaryIs><LinearRing><coordinates>116.8000000,0.2060000,0 116.8060000,0.2060000,0 116.8060000,0.2120000,0 116.8000000,0.2120000,0 116.8000000,0.2060000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+		</Placemark>
+		<Placemark>
+			<name>A5</name>
+			<styleUrl>#grid</styleUrl>
+			<Polygon><outerBoundaryIs><LinearRing><coordinates>116.8060000,0.2060000,0 116.8120000,0.2060000,0 116.8120000,0.2120000,0 116.8060000,0.2120000,0 116.8060000,0.2060000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+		</Placemark>
+		<Placemark>
+			<name>A6</name>
+			<styleUrl>#grid</styleUrl>
+			<Polygon><outerBoundaryIs><LinearRing><coordinates>116.8120000,0.2060000,0 116.8180000,0.2060000,0 116.8180000,0.2120000,0 116.8120000,0.2120000,0 116.8120000,0.2060000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+		</Placemark>
+	</Folder>
+	<Folder>
+		<name>AOI</name>
+		<Placemark>
+			<name>AOI CONTOH</name>
+			<styleUrl>#aoi</styleUrl>
+			<Polygon><outerBoundaryIs><LinearRing><coordinates>116.7990000,0.1990000,0 116.8190000,0.1990000,0 116.8190000,0.2130000,0 116.7990000,0.2130000,0 116.7990000,0.1990000,0</coordinates></LinearRing></outerBoundaryIs></Polygon>
+		</Placemark>
+	</Folder>
+	<Folder>
+		<name>BASELINE</name>
+		<Placemark>
+			<name>CORS1-BM01</name>
+			<styleUrl>#base</styleUrl>
+			<LineString><coordinates>116.7500000,0.1800000,0 116.8080000,0.2070000,0</coordinates></LineString>
+		</Placemark>
+		<Placemark>
+			<name>CORS1-BM02</name>
+			<styleUrl>#base</styleUrl>
+			<LineString><coordinates>116.7500000,0.1800000,0 116.8120000,0.2105000,0</coordinates></LineString>
+		</Placemark>
+	</Folder>
+</Document>
+</kml>

@@ -46,6 +46,12 @@ Dikerjakan:
 - Diuji lokal dengan `dev-server.js` (store memori) + Playwright: login, buat project dari KML contoh, atur tim 5 orang, jadwal, status, catatan, simbologi peta, unduhan, mode pantau (POST ditolak 401), ubah nama project, tampilan HP. Tanpa error JS.
 - File lama: `gh-template-WIP.html`, `data/tasks.json`, `data-kml.json`, `.nojekyll` dihapus. KML pindah ke `contoh/`, artifact lama ke `arsip/`.
 
+## Tambahan v2.1 (sudah live setelah merge)
+- Template KML `contoh/template-project-survei.kml` (6 grid, 5 CP, 2 BM, 1 CORS, AOI, baseline), tombol unduh di beranda (admin) dan form project.
+- Editor titik (admin): tombol "Edit titik CP/BM". Marker bisa digeser, tabel jenis/nama/lintang/bujur/tinggi, tambah titik dengan klik peta, hapus. Titik yang punya jadwal dikunci nama dan tidak bisa dihapus. Baseline CORS-BM diperbarui otomatis. Simpan lewat PUT /api/projects dengan geo baru.
+- Branding Altimetri: `assets/altimetri-logo.png` (dipotong dari lampiran pengguna, latar transparan), `altimetri-mark.png`, `favicon.png`. Top bar putih + logo, hero gradien navy #1d2b71 → biru → teal #2a9d8f, kartu putih berbayang, statistik beranda, cincin progres per project, footer, logo di ekspor PNG.
+- Perbaikan: peta zoom maksimal saat pindah project dari beranda (ukuran Leaflet basi), sekarang invalidateSize sebelum fitBounds.
+
 ## Pekerjaan berikutnya
 1. Pengguna menambahkan Upstash for Redis lewat Vercel Storage dan mengisi env login (README).
 2. Uji di preview deploy branch, lalu merge ke `main` untuk produksi (https://trackaltimetri.vercel.app/).
