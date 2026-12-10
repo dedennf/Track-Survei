@@ -116,7 +116,7 @@ export function cleanMeta(b) {
 // Map sheet branding (per project). Empty fields fall back to the Altimetri defaults in the client.
 export function cleanBrand(b) {
   b = b && typeof b === 'object' ? b : {};
-  return { org: str(b.org, 80), title: str(b.title, 60), sub: str(b.sub, 60), mode: ['def', 'own', 'none'].includes(b.mode) ? b.mode : 'def' };
+  return { org: str(b.org, 80), title: str(b.title, 60), sub: str(b.sub, 60), name: str(b.name, 80), mode: ['def', 'own', 'none'].includes(b.mode) ? b.mode : 'def' };
 }
 // Logo: '' removes it, otherwise a small PNG/JPEG data URI.
 export function cleanLogo(v) {

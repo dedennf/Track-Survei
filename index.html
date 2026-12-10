@@ -365,6 +365,7 @@ dialog .dlg h2{color:var(--navy)}
     <label>Nama perusahaan / instansi<input type="text" id="pOrg" maxlength="80" placeholder="ALTIMETRI SPASIAL TEKNOLOGI"></label>
     <div class="two"><label>Judul peta<input type="text" id="pMt" maxlength="60" placeholder="PETA RENCANA KERJA"></label><label>Subjudul<input type="text" id="pMs" maxlength="60" placeholder="SURVEI FOTO UDARA"></label></div>
     <label>Logo di peta<select id="pLogoMode"><option value="def">Logo Altimetri (bawaan)</option><option value="own">Logo sendiri (unggah PNG/JPG)</option><option value="none">Tanpa logo, tampilkan nama perusahaan</option></select></label>
+    <label id="pLnWrap" hidden>Nama perusahaan di kotak logo<input type="text" id="pLn" maxlength="80" placeholder="Contoh: PT Mitra Geodesi Nusantara"></label>
     <label id="pLogoWrap" hidden>File logo<input type="file" id="pLogo" accept="image/png,image/jpeg"></label>
     <div class="lgprev" id="pLogoPrev"></div>
   </fieldset>
@@ -643,9 +644,9 @@ $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.ta
 let kmlGeo=null,editing=null,logoNew,logoCur='';
 const DEF_ORG='ALTIMETRI SPASIAL TEKNOLOGI',DEF_TITLE='PETA RENCANA KERJA',DEF_SUB='SURVEI FOTO UDARA';
 const logoCache={};async function getLogo(id){if(id in logoCache)return logoCache[id];try{logoCache[id]=(await api('project?id='+encodeURIComponent(id)+'&logo=1')).logo||''}catch(e){return ''}return logoCache[id]}
-function drawLogoPrev(){const m=$('#pLogoMode').value,u=logoNew!==undefined?logoNew:logoCur;$('#pLogoWrap').hidden=m!=='own';
-  $('#pLogoPrev').innerHTML=m==='def'?'<img src="assets/altimetri-logo.png" alt="Logo Altimetri">':m==='none'?`<b>${esc($('#pOrg').value.trim()||DEF_ORG)}</b>`:u?`<img src="${u}" alt="Logo">`:'Belum ada logo, pilih file PNG/JPG (latar transparan lebih bagus)'}
-$('#pLogoMode').addEventListener('change',drawLogoPrev);$('#pOrg').addEventListener('input',()=>{if($('#pLogoMode').value==='none')drawLogoPrev()});
+function drawLogoPrev(){const m=$('#pLogoMode').value,u=logoNew!==undefined?logoNew:logoCur;$('#pLogoWrap').hidden=m!=='own';$('#pLnWrap').hidden=m!=='none';
+  $('#pLogoPrev').innerHTML=m==='def'?'<img src="assets/altimetri-logo.png" alt="Logo Altimetri">':m==='none'?`<b style="font-size:20px;color:#1d2b71">${esc($('#pLn').value.trim()||$('#pOrg').value.trim()||DEF_ORG)}</b>`:u?`<img src="${u}" alt="Logo">`:'Belum ada logo, pilih file PNG/JPG (latar transparan lebih bagus)'}
+$('#pLogoMode').addEventListener('change',drawLogoPrev);$('#pOrg').addEventListener('input',()=>{if($('#pLogoMode').value==='none')drawLogoPrev()});$('#pLn').addEventListener('input',drawLogoPrev);
 $('#pLogo').addEventListener('change',async e=>{const f=e.target.files[0];$('#pErr').hidden=true;if(!f)return;
   try{if(!/^image\/(png|jpeg)$/.test(f.type))throw new Error('Logo harus PNG atau JPG');const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();URL.revokeObjectURL(u);
     const k=Math.min(1,1200/im.naturalWidth,360/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
@@ -656,7 +657,7 @@ $('#pLogo').addEventListener('change',async e=>{const f=e.target.files[0];$('#pE
 function openProject(p){editing=p||null;kmlGeo=null;$('#pErr').hidden=true;$('#fProj').reset();
   $('#pTitle').textContent=p?'Ubah project':'Project baru';$('#pKmlLbl').textContent=p?'Ganti KML (opsional)':'File KML';$('#pKml').required=!p;$('#pDel').hidden=!p;
   if(p){$('#pName').value=p.name;$('#pClient').value=p.client||'';$('#pNote').value=p.note||''}
-  const br=p&&p.brand||{};$('#pOrg').value=br.org||'';$('#pMt').value=br.title||'';$('#pMs').value=br.sub||'';$('#pLogoMode').value=br.mode||'def';logoNew=undefined;logoCur='';
+  const br=p&&p.brand||{};$('#pOrg').value=br.org||'';$('#pMt').value=br.title||'';$('#pMs').value=br.sub||'';$('#pLn').value=br.name||'';$('#pLogoMode').value=br.mode||'def';logoNew=undefined;logoCur='';
   if(p&&br.logo)getLogo(p.id).then(u=>{if(editing&&editing.id===p.id){logoCur=u;drawLogoPrev()}});drawLogoPrev();
   $('#pKmlSum').innerHTML='Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).';
   $('#dProj').showModal();$('#pName').focus()}
@@ -670,7 +671,7 @@ $('#pKml').addEventListener('change',async e=>{const f=e.target.files[0];kmlGeo=
 $('#fProj').addEventListener('submit',async e=>{e.preventDefault();const b=$('#pSave');$('#pErr').hidden=true;
   if(!editing&&!kmlGeo){$('#pErr').textContent='Pilih file KML yang valid';$('#pErr').hidden=false;return}
   const mode=$('#pLogoMode').value;if(mode==='own'&&!(logoNew!==undefined?logoNew:logoCur)){$('#pErr').textContent='Pilih file logo, atau ganti pilihan logo';$('#pErr').hidden=false;return}
-  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,mode}};if(kmlGeo)body.geo=kmlGeo;
+  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,name:$('#pLn').value,mode}};if(kmlGeo)body.geo=kmlGeo;
   if(mode==='own'&&logoNew!==undefined)body.logo=logoNew;else if(mode!=='own'&&(logoCur||logoNew))body.logo='';
   try{let r;if(editing){r=await api('projects?id='+encodeURIComponent(editing.id),{method:'PUT',body});delete logoCache[editing.id];$('#dProj').close();toast('Project diperbarui');await loadProject(r.project.id,!kmlGeo);loadList()}
     else{r=await api('projects',{method:'POST',body});$('#dProj').close();toast('Project dibuat');await loadList();location.hash='#/p/'+r.project.id}}
@@ -826,8 +827,8 @@ async function buildSheet(){
   // ---- panel
   const br=P.project.brand||{},org=(br.org||'').trim()||DEF_ORG,mode=br.mode||'def';
   const lg=mode==='none'?'':mode==='own'&&br.logo?(await getLogo(P.project.id))||await logoUri():await logoUri();let y=MY,r='';const box=(h,body)=>{const o=`<rect x="${PX}" y="${y}" width="${PW}" height="${h}" fill="#ffffff" stroke="#101a3f" stroke-width="3"/>`+body;y+=h;return o};
-  const ol=wrapT(org,26).slice(0,2);
-  r+=box(190,lg?`<image href="${lg}" x="${PX+30}" y="${y+22}" width="${PW-60}" height="146" preserveAspectRatio="xMidYMid meet"/>`:ol.map((x,i)=>`<text x="${PX+PW/2}" y="${y+(ol.length>1?84:112)+i*62}" font-size="${ol.length>1?50:56}" font-weight="700" text-anchor="middle" fill="#1d2b71">${esc(x.trim())}</text>`).join(''));
+  const lnm=(br.name||'').trim()||org;let fz=58,ol=wrapT(lnm,24);if(ol.length>1){fz=48;ol=wrapT(lnm,30)}if(ol.length>2){fz=38;ol=wrapT(lnm,38).slice(0,3)}const lh=fz*1.18,oy=y+95-(ol.length-1)*lh/2+fz*.35;
+  r+=box(190,lg?`<image href="${lg}" x="${PX+30}" y="${y+22}" width="${PW-60}" height="146" preserveAspectRatio="xMidYMid meet"/>`:ol.map((x,i)=>`<text x="${PX+PW/2}" y="${(oy+i*lh).toFixed(1)}" font-size="${fz}" font-weight="700" text-anchor="middle" fill="#1d2b71">${esc(x.trim())}</text>`).join(''));
   const tl=[...wrapT(P.project.name,34)],cl=P.project.client?wrapT(P.project.client,46):[];
   const mt=wrapT((br.title||'').trim()||DEF_TITLE,30).slice(0,2),ms=(br.sub||'').trim()||DEF_SUB;
   let tb=`<rect x="${PX}" y="${y}" width="${PW}" height="12" fill="#2a9d8f"/>`,ty=y+78;
