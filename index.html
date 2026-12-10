@@ -85,7 +85,10 @@ h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top
 .leaflet-container{font:inherit}
 .glab{background:none;border:0;box-shadow:none;padding:0;font:700 12px "Red Hat Text",sans-serif;color:#0b1433;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff}
 .glab:before{display:none}
-.nolab .glab,.nolab .ptm b,.nogl .glab{display:none}
+.nolab .glab,.nolab .ptm b{display:none}
+.ptm.duo .sh{border-color:#fff;box-shadow:0 0 0 1px rgba(16,26,63,.55)}
+.ptm.duo.hari .sh{box-shadow:0 0 0 3px var(--pc),0 0 0 4px #fff}
+.swp{width:16px;height:16px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px #56607e;background:linear-gradient(90deg,var(--a) 50%,var(--b) 50%)}
 .ptm{position:relative}
 .ptm .sh{position:absolute;inset:0;border:2px solid #0b1433;background:#fff;border-radius:50%}
 .ptm.bm .sh{border-radius:2px}
@@ -454,8 +457,8 @@ function put(t){if(!me.admin)return;tasks[t.id]=t;pending[t.id]=t;render();queue
 function del(id){if(!me.admin)return;delete tasks[id];pending[id]=null;render();queue()}
 const viewOnly=()=>toast('Mode pantau: hanya admin yang bisa mengubah rencana');
 
-function toggle(id){if(!me.admin)return viewOnly();if(!sel.person)return toast('Tambahkan personel dulu lewat "Atur tim"');
-  const ty=sel.type,key=sel.date+'_'+ty+'_'+id,ex=tasks[key];
+function toggle(id,tyArg){if(!me.admin)return viewOnly();if(!sel.person)return toast('Tambahkan personel dulu lewat "Atur tim"');
+  const ty=tyArg||sel.type,key=sel.date+'_'+ty+'_'+id,ex=tasks[key];
   if(ex){if(ex.person!==sel.person)return put({...ex,person:sel.person,ts:Date.now()});if(ex.status==='rencana')return del(key);return toast(id+' sudah dilaporkan. Ubah statusnya di daftar jadwal')}
   const st=stateOf(ty,id);if(st.s==='selesai')return toast(`${id} sudah selesai ${TY[ty].toLowerCase()} (${fmtShort(st.t.date)})`);
   put({id:key,date:sel.date,type:ty,target:id,person:sel.person,status:'rencana',note:'',ts:Date.now()});
@@ -517,9 +520,9 @@ function renderPlanner(){const l=tasksOn(sel.date),adm=me.admin;
   if(!G.TG[sel.type].length)sel.type=TORD.find(t=>G.TG[t].length)||'pasang';
   $('#people').innerHTML=activeTeam().length?activeTeam().map(p=>`<button class="chip ${p.id===sel.person?'on':''}" data-act="person" data-v="${esc(p.id)}" style="--c:${p.color}" aria-pressed="${p.id===sel.person}"><b class="dot"></b>${esc(p.name)}<span>${l.filter(t=>t.person===p.id).length}</span></button>`).join(''):'<p class="empty">Belum ada personel. Klik "Atur tim".</p>';
   $('#types').innerHTML=TORD.map(t=>`<button class="${t===sel.type?'on':''}" data-act="type" data-v="${t}" aria-pressed="${t===sel.type}" ${G.TG[t].length?'':'disabled'}>${TY[t]}</button>`).join('');
-  $('#planTitle').textContent=adm?'Susun rencana':'Lapisan peta';$('#typeLbl').textContent=adm?'Tugas':'Tampilkan';
+  $('#planTitle').textContent=adm?'Susun rencana':'Status target';$('#typeLbl').textContent=adm?'Tugas':'Daftar';
   const ty=sel.type;
-  $('#hint').innerHTML=!adm?'Mode pantau: rencana hanya bisa dilihat. Pilih lapisan untuk melihat status setiap titik atau grid.':sel.person?`Klik ${ty==='terbang'?'grid':'titik'} di peta atau di daftar untuk menugaskan <b>${esc(pname(sel.person))}</b> pada ${esc(fmtShort(sel.date))}. Klik lagi untuk membatalkan.`:'Tambahkan personel dulu.';
+  $('#hint').innerHTML=!adm?'Mode pantau: rencana hanya bisa dilihat. Peta menampilkan semua progres sekaligus. Pilih jenis tugas untuk melihat daftar targetnya.':sel.person?`Klik ${ty==='terbang'?'grid':'titik'} di peta atau di daftar untuk menugaskan <b>${esc(pname(sel.person))}</b> pada ${esc(fmtShort(sel.date))}. Klik lagi untuk membatalkan.`:'Tambahkan personel dulu.';
   const groups=ty==='terbang'?[['Grid terbang',G.TG.terbang]]:[['Titik kontrol (CP)',G.PTS.filter(p=>p.k==='CP').map(p=>p.id)],['Benchmark (BM)',G.PTS.filter(p=>p.k==='BM').map(p=>p.id)]];
   $('#targets').innerHTML=groups.filter(g=>g[1].length).map(([h,ids])=>`<div class="tgh">${h}</div><div class="tg">${ids.map(id=>{const st=stateOf(ty,id);let sub='&nbsp;',sty='';
     if(st.on){sty=`style="--pc:${pcol(st.on.person)}"`;sub=esc(initials(pname(st.on.person)))}
@@ -556,7 +559,7 @@ function renderTrack(){const td=today(),all=Object.values(tasks),adm=me.admin;
   $('#foot').textContent=`Koordinat WGS84. Basemap © OpenStreetMap contributors / Esri. Data tersimpan di database server${P.project.updated?' · terakhir diubah '+new Date(P.project.updated).toLocaleString('id-ID'):''}.`}
 
 /* ---------- map (Leaflet) ---------- */
-let map=null,mapBuilt=false,LG={},LP={},layers={};
+let map=null,mapBuilt=false,LG={},LP={},layers={},curBase='Citra satelit (Esri)';
 const BASES={
   'Citra satelit (Esri)':()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Tiles © Esri, Maxar, Earthstar Geographics, GIS User Community'}),
   'Topografi (Esri)':()=>L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Tiles © Esri, HERE, Garmin, USGS, NGA'}),
@@ -565,13 +568,15 @@ function initMap(){if(map||!window.L)return;
   map=L.map('map',{zoomSnap:.5,attributionControl:true});
   const bases={};for(const[k,f]of Object.entries(BASES))bases[k]=f();
   let b0='Citra satelit (Esri)';try{const v=localStorage.getItem('tsv-base');if(bases[v])b0=v}catch(e){}
-  bases[b0].addTo(map);
+  bases[b0].addTo(map);curBase=b0;
   layers={aoi:L.layerGroup().addTo(map),grid:L.layerGroup().addTo(map),line:L.layerGroup().addTo(map),pts:L.layerGroup().addTo(map)};
   L.control.layers(bases,{'Batas AOI':layers.aoi,'Grid terbang':layers.grid,'Baseline':layers.line,'Titik CP/BM/CORS':layers.pts},{collapsed:true}).addTo(map);
   L.control.scale({imperial:false}).addTo(map);
-  map.on('baselayerchange',e=>{try{localStorage.setItem('tsv-base',e.name)}catch(_){}});
+  map.on('baselayerchange',e=>{curBase=e.name;try{localStorage.setItem('tsv-base',e.name)}catch(_){}});
   map.on('zoomend',()=>map.getContainer().classList.toggle('nolab',map.getZoom()<13));
   new ResizeObserver(()=>map.invalidateSize()).observe($('#map'))}
+const ptDuo=(p,sp,su)=>{const on=sp.on||su.on,a=sp.s==='belum'?'#fff':SC[sp.s],b=su.s==='belum'?'#fff':SC[su.s];
+  return L.divIcon({className:'',iconSize:[16,16],iconAnchor:[8,8],html:`<div class="ptm duo ${p.k.toLowerCase()} ${on?'hari':''}" style="width:16px;height:16px;--pc:${on?pcol(on.person):'transparent'}"><span class="sh" style="background:linear-gradient(90deg,${a} 50%,${b} 50%)"></span><b>${esc(p.id)}</b></div>`})};
 const ptIcon=(p,cls,pc)=>L.divIcon({className:'',iconSize:[14,14],iconAnchor:[7,7],html:`<div class="ptm ${p.k.toLowerCase()} ${cls}" style="width:14px;height:14px;--pc:${pc||'transparent'}"><span class="sh"></span><b>${esc(p.id)}</b></div>`});
 function buildMap(){initMap();if(!map||mapBuilt)return;mapBuilt=true;Object.values(layers).forEach(l=>l.clearLayers());LG={};LP={};
   const g=G.geo;
@@ -579,24 +584,24 @@ function buildMap(){initMap();if(!map||mapBuilt)return;mapBuilt=true;Object.valu
   for(const l of g.lines)L.polyline(l.c.map(c=>[c[1],c[0]]),{color:'#fff',weight:1.5,dashArray:'6 4',opacity:.85,interactive:false}).addTo(layers.line);
   for(const gr of G.GR){const pl=L.polygon(gr.c0.map(c=>[c[1],c[0]]),{weight:1.2}).addTo(layers.grid);
     pl.bindTooltip(esc(gr.id),{permanent:true,direction:'center',className:'glab',interactive:false});
-    pl.on('click',()=>{if(sel.type==='terbang')toggle(gr.id);else toast('Pilih tugas Terbang untuk menjadwalkan grid')});LG[gr.id]=pl}
+    pl.on('click',()=>toggle(gr.id,'terbang'));LG[gr.id]=pl}
   for(const p of G.PTS){const mk=L.marker([p.y,p.x],{icon:ptIcon(p,'belum'),riseOnHover:true,zIndexOffset:500}).addTo(layers.pts);
-    mk.on('click',()=>{if(sel.type!=='terbang')toggle(p.id);else toast('Pilih tugas Pemasangan atau Pengukuran untuk menjadwalkan titik')});LP[p.id]=mk}
+    mk.on('click',()=>{if(sel.type!=='terbang')toggle(p.id);else if(me.admin)toast('Untuk titik, pilih Pemasangan atau Pengukuran di panel Tugas');else viewOnly()});LP[p.id]=mk}
   for(const c of G.CORS)L.marker([c.y,c.x],{icon:ptIcon(c,''),interactive:false}).addTo(layers.pts)}
 function fitMap(){if(!map)return;map.invalidateSize({pan:false});const b=[];G.geo.aoi.forEach(c=>b.push([c[1],c[0]]));G.GR.forEach(g=>g.c0.forEach(c=>b.push([c[1],c[0]])));G.PTS.forEach(p=>b.push([p.y,p.x]));if(b.length)map.fitBounds(b,{padding:[20,20]})}
 function styleMap(){if(!window.L){$('#mlayer').textContent='Peta tidak bisa dimuat';return}
   const firstBuild=!mapBuilt;buildMap();if(firstBuild)fitMap();
-  const ty=sel.type,fly=ty==='terbang';map.getContainer().classList.toggle('nogl',!fly);
+  const ty=sel.type;
   for(const gr of G.GR){const pl=LG[gr.id];if(!pl)continue;
-    if(!fly){pl.setStyle({color:'#e2e8f0',weight:1,opacity:.7,fillOpacity:0,dashArray:null});pl.setTooltipContent(esc(gr.id));continue}
     const st=stateOf('terbang',gr.id),c=SC[st.s];
     pl.setStyle({color:st.on?pcol(st.on.person):(st.s==='belum'?'#f8fafc':c),weight:st.on?4:st.s==='belum'?1.2:2,opacity:1,fillColor:c,fillOpacity:st.s==='belum'?.04:st.s==='selesai'?.5:.42,dashArray:st.s==='tidak'&&!st.on?'5 3':null});
-    pl.setTooltipContent(esc(gr.id));pl.getElement()?.setAttribute('aria-label',gr.id+': '+stText(st))}
+    pl.getElement()?.setAttribute('aria-label',gr.id+' terbang: '+stText(st))}
   for(const p of G.PTS){const mk=LP[p.id];if(!mk)continue;
-    if(fly){mk.setIcon(ptIcon(p,'belum dim'));continue}
-    const st=stateOf(ty,p.id);mk.setIcon(ptIcon(p,st.s+(st.on?' hari':'')+' act',st.on?pcol(st.on.person):''));mk.options.title=p.id+': '+stText(st)}
-  $('#mlayer').innerHTML=me.admin?`Lapisan <b>${TY[ty]}</b> · klik ${fly?'grid':'titik'} untuk menugaskan <b>${esc(sel.person?pname(sel.person):'–')}</b>`:`Lapisan <b>${TY[ty]}</b> · warna menunjukkan status`;
-  $('#legend').innerHTML=`<span><i class="sw belum" style="--c:${SC.belum}"></i>Belum</span><span><i class="sw" style="--c:${SC.rencana}"></i>Rencana</span><span><i class="sw" style="--c:${SC.selesai}"></i>Selesai</span><span><i class="sw" style="--c:${SC.tidak}"></i>Tidak terlaksana</span><span><i class="sw hari"></i>Garis tebal = jadwal ${esc(fmtDM(sel.date))} (warna personel)</span><span><i class="sw aoi"></i>Batas AOI</span>${fly?'':`<span>● CP &nbsp;■ BM${G.CORS.length?` &nbsp;┄ baseline ke ${esc(G.CORS[0].id)}${G.baseKm?` (±${G.baseKm.toFixed(0)} km)`:''}`:''}</span>`}`}
+    const sp=stateOf('pasang',p.id),su=stateOf('ukur',p.id);mk.setIcon(ptDuo(p,sp,su));
+    const t=`${p.id} (${p.k}) · Pemasangan: ${stText(sp)} · Pengukuran: ${stText(su)}`;mk.options.title=t;const el=mk.getElement();if(el)el.title=t}
+  const who=esc(sel.person?pname(sel.person):'–');
+  $('#mlayer').innerHTML=me.admin?`Semua progres tampil · klik grid = <b>Terbang</b>, klik titik = <b>${ty==='terbang'?'pilih Pemasangan/Pengukuran':TY[ty]}</b> untuk <b>${who}</b>`:`Semua progres tampil · grid = terbang, titik kiri/kanan = pemasangan/pengukuran`;
+  $('#legend').innerHTML=`<span><i class="sw belum" style="--c:${SC.belum}"></i>Belum</span><span><i class="sw" style="--c:${SC.rencana}"></i>Rencana</span><span><i class="sw" style="--c:${SC.selesai}"></i>Selesai</span><span><i class="sw" style="--c:${SC.tidak}"></i>Tidak terlaksana</span><span><i class="sw hari"></i>Garis tebal = jadwal ${esc(fmtDM(sel.date))} (warna personel)</span><span><i class="sw aoi"></i>Batas AOI</span><span><i class="swp" style="--a:${SC.selesai};--b:${SC.rencana}"></i>Titik: kiri = pemasangan, kanan = pengukuran</span>${`<span>● CP &nbsp;■ BM${G.CORS.length?` &nbsp;┄ baseline ke ${esc(G.CORS[0].id)}${G.baseKm?` (±${G.baseKm.toFixed(0)} km)`:''}`:''}</span>`}`}
 
 /* ---------- KML import ---------- */
 function parseKml(text){const doc=new DOMParser().parseFromString(text,'application/xml');if(doc.getElementsByTagName('parsererror').length)throw new Error('File bukan KML yang valid');
@@ -720,30 +725,124 @@ function save(fn,data){const ty=/\.csv$/.test(fn)?'text/csv;charset=utf-8':/\.sv
 function csvDay(){const l=tasksOn(sel.date).sort((a,b)=>nat(a.person,b.person)||cmpTask(a,b));if(!l.length)return toast('Belum ada tugas di tanggal ini');save(`jadwal-${slug(P.project.name)}-${sel.date}.csv`,csv([HDR,...l.map(trow)]))}
 function csvAll(){const l=Object.values(tasks).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:nat(a.person,b.person)||cmpTask(a,b));if(!l.length)return toast('Belum ada tugas');save(`progres-${slug(P.project.name)}-${today()}.csv`,csv([HDR,...l.map(trow)]))}
 function wrapT(s,n){const w=s.split(' '),o=[];let c='';for(const x of w){if((c+' '+x).trim().length>n&&c){o.push(c);c='    '+x}else c=(c+' '+x).trim()}if(c)o.push(c);return o}
-function exportSvg(){const d=sel.date,l=tasksOn(d).sort(cmpTask),E=G.EXT;const MX=40,MY=40,MW=700,MH=1120,RX=800;
-  const s=Math.max(E.w/MW,E.h/MH),ox=E.x+(E.w-MW*s)/2,oy=E.y+(E.h-MH*s)/2;const X=p=>((p[0]-ox)/s+MX),Y=p=>((p[1]-oy)/s+MY);
-  const Pp=m=>'M'+m.map(p=>X(p).toFixed(1)+' '+Y(p).toFixed(1)).join('L')+'Z';const gt={},pt={};l.forEach(t=>{if(t.type==='terbang')gt[t.target]=t;else(pt[t.target]??=[]).push(t)});
-  let m=`<defs><clipPath id="c"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}"/></clipPath></defs><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" fill="#eef2f8" stroke="#b8c2d9"/><g clip-path="url(#c)">`;
-  m+=G.GR.map(g=>{const t=gt[g.id],c=t?pcol(t.person):null;return `<path d="${Pp(g.m)}" fill="${c?c+'59':'none'}" stroke="${c||'#8a95b3'}" stroke-width="${c?2.5:1}"/><text x="${X(g.c).toFixed(1)}" y="${(Y(g.c)+5).toFixed(1)}" text-anchor="middle" font-size="${c?15:12}" font-weight="${c?700:400}" fill="${c?'#0b1433':'#6b7591'}">${esc(g.id)}</text>`}).join('');
-  if(G.AM.length)m+=`<path d="${Pp(G.AM)}" fill="none" stroke="#d4202a" stroke-width="2" stroke-dasharray="8 5"/>`;
-  m+=G.PTS.map(p=>{const ts=pt[p.id],x=X(p.m),y=Y(p.m),r=ts?8:4.5,c=ts?pcol(ts[0].person):'#ffffff';const sh=p.k==='BM'?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"`:`<circle cx="${x}" cy="${y}" r="${r}"`;
-    const lab=ts?`${p.id} (${ts.map(t=>t.type==='pasang'?'P':'U').join('+')})`:p.id;return `${sh} fill="${c}" stroke="${ts?'#ffffff':'#0b1433'}" stroke-width="${ts?2:1.2}"/><text x="${x+r+4}" y="${y+5}" font-size="${ts?15:11}" font-weight="${ts?700:400}" fill="#0b1433" stroke="#eef2f8" stroke-width="3" paint-order="stroke">${esc(lab)}</text>`}).join('')+'</g>';
-  const km=1000/s;m+=`<g transform="translate(${MX+MW-40},${MY+24})"><path d="M0 0 L11 30 L0 23 L-11 30Z" fill="#0b1433"/><text y="48" text-anchor="middle" font-size="15" font-weight="700" fill="#0b1433">U</text></g><g transform="translate(${MX+24},${MY+MH-28})"><rect width="${km}" height="8" fill="#0b1433"/><rect width="${km/2}" height="8" fill="#fff" stroke="#0b1433"/><text y="-7" font-size="13" fill="#0b1433">0</text><text x="${km}" y="-7" font-size="13" text-anchor="middle" fill="#0b1433">1 km</text></g>`;
-  let y=126,r=`<text x="${RX}" y="${y}" font-size="34" font-weight="700" fill="#1d2b71">Rencana kerja survei foto udara</text>`;y+=42;
-  r+=`<text x="${RX}" y="${y}" font-size="25" font-weight="700" fill="#2a9d8f">${esc(fmtLong(d))}</text>`;y+=30;
-  wrapT(P.project.name+(P.project.client?' · '+P.project.client:'')+' · '+l.length+' tugas',58).forEach(x=>{r+=`<text x="${RX}" y="${y}" font-size="16" fill="#56607e">${esc(x)}</text>`;y+=22});y+=28;
-  const pids=[...new Set([...activeTeam().map(p=>p.id),...l.map(t=>t.person)])];
-  pids.forEach(i=>{const ts=l.filter(t=>t.person===i);r+=`<circle cx="${RX+8}" cy="${y-8}" r="8" fill="${pcol(i)}"/><text x="${RX+26}" y="${y}" font-size="23" font-weight="700" fill="#0b1433">${esc(pname(i))}</text>`;y+=30;
-    if(!ts.length){r+=`<text x="${RX+26}" y="${y}" font-size="17" fill="#56607e">Tidak ada tugas</text>`;y+=40;return}
-    TORD.forEach(ty=>{const ids=ts.filter(t=>t.type===ty).map(t=>t.target);if(ids.length)wrapT(TY[ty]+': '+ids.join(', '),62).forEach(x=>{r+=`<text x="${RX+26}" y="${y}" font-size="18" fill="#0b1433" xml:space="preserve">${esc(x)}</text>`;y+=26})});y+=22});
-  const H0=Math.max(1200,y+120);
-  r+=`<text x="${RX}" y="${H0-92}" font-size="15" fill="#56607e">Lingkaran = CP, kotak = BM. (P) pemasangan, (U) pengukuran. Grid berwarna = jadwal terbang.</text><text x="${RX}" y="${H0-68}" font-size="15" fill="#56607e">Warna mengikuti personel. Garis putus merah = batas AOI. Koordinat WGS84.</text><text x="${RX}" y="${H0-44}" font-size="13" fill="#8a93ad">Dibuat ${esc(new Date().toLocaleString('id-ID'))} · Altimetri Spasial Teknologi</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="${H0}" viewBox="0 0 1600 ${H0}" font-family="Arial, Helvetica, sans-serif"><rect width="1600" height="${H0}" fill="#ffffff"/>${m}${r}</svg>`}
 let logoData=null;async function logoUri(){if(logoData)return logoData;try{const b=await (await fetch('assets/altimetri-logo.png')).blob();logoData=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)})}catch(e){logoData=''}return logoData}
-async function png(){if(!tasksOn(sel.date).length)toast('Peta dibuat tanpa tugas: tanggal ini masih kosong');const lg=await logoUri();let str=exportSvg();
-  if(lg)str=str.replace('</svg>',`<image href="${lg}" x="1310" y="22" width="260" height="58"/></svg>`);const url=URL.createObjectURL(new Blob([str],{type:'image/svg+xml'}));let blob=null;
-  try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas'),sc=1.5;c.width=img.naturalWidth*sc;c.height=img.naturalHeight*sc;const x=c.getContext('2d');x.scale(sc,sc);x.drawImage(img,0,0);blob=await new Promise(res=>c.toBlob(res,'image/png'))}catch(e){blob=null}finally{URL.revokeObjectURL(url)}
-  const fn=`peta-${slug(P.project.name)}-${sel.date}`;if(blob)save(fn+'.png',blob);else save(fn+'.svg',str)}
+/* map sheet: A3 landscape, basemap tiles + vector overlays + standard map layout */
+const TILE={'Citra satelit (Esri)':{u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',max:18,a:'Esri World Imagery (Esri, Maxar, Earthstar Geographics, GIS User Community)',dark:true},
+  'Topografi (Esri)':{u:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',max:18,a:'Esri World Topographic Map (Esri, HERE, Garmin, USGS, NGA)'},
+  'OpenStreetMap':{u:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',max:17,a:'© OpenStreetMap contributors (ODbL)'}};
+const wX=(lon,z)=>(lon+180)/360*256*2**z;
+const wY=(lat,z)=>{const t=Math.sin(lat*Math.PI/180);return(0.5-Math.log((1+t)/(1-t))/(4*Math.PI))*256*2**z};
+function loadImg(src){return new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';const t=setTimeout(()=>res(null),20000);i.onload=()=>{clearTimeout(t);res(i)};i.onerror=()=>{clearTimeout(t);res(null)};i.src=src})}
+const dms=(v,ax)=>{const h=ax==='x'?(v>=0?'BT':'BB'):(v>=0?'LU':'LS');v=Math.abs(v);let d=Math.floor(v),m=Math.floor((v-d)*60),sc=Math.round(((v-d)*60-m)*60);if(sc===60){sc=0;m++}if(m===60){m=0;d++}return `${d}°${pad(m)}'${pad(sc)}" ${h}`};
+const niceStep=span=>{for(const v of[.0005,.001,.002,.0025,.005,.01,.02,.025,.05,.1,.2,.25,.5,1,2])if(span/v<=6)return v;return 5};
+const fmtLen=m=>m>=1000?(m/1000).toLocaleString('id-ID')+' km':Math.round(m)+' m';
+async function buildSheet(){
+  const W=3508,H=2480,MX=110,MY=110,MW=2400,MH=2260,PX=2570,PW=W-110-2570,d=sel.date,l=tasksOn(d).sort(cmpTask);
+  const T=TILE[curBase]||TILE['Citra satelit (Esri)'];
+  const ll=[...G.geo.aoi,...G.GR.flatMap(g=>g.c0),...G.PTS.map(p=>[p.x,p.y])];
+  const x0=Math.min(...ll.map(c=>c[0])),x1=Math.max(...ll.map(c=>c[0])),y0=Math.min(...ll.map(c=>c[1])),y1=Math.max(...ll.map(c=>c[1]));
+  const fitS=z=>Math.min(MW/(wX(x1,z)-wX(x0,z)||1),MH/(wY(y0,z)-wY(y1,z)||1))*.9;
+  let z=2;while(z<T.max&&fitS(z)>1)z++;
+  const tilesAt=z=>{const s=fitS(z),cx=(wX(x0,z)+wX(x1,z))/2,cy=(wY(y0,z)+wY(y1,z))/2;return{s,left:cx-MW/2/s,top:cy-MH/2/s,n:(Math.ceil(MW/s/256)+1)*(Math.ceil(MH/s/256)+1)}};
+  let V=tilesAt(z);while(V.n>360&&z>2){z--;V=tilesAt(z)}
+  const{s,left,top}=V,PJ=(lon,lat)=>[MX+(wX(lon,z)-left)*s,MY+(wY(lat,z)-top)*s];
+  // basemap
+  let base=null,okN=0,allN=0;
+  try{const cv=document.createElement('canvas');cv.width=MW;cv.height=MH;const cx=cv.getContext('2d');cx.fillStyle='#e9edf3';cx.fillRect(0,0,MW,MH);cx.imageSmoothingQuality='high';
+    const tx0=Math.floor(left/256),tx1=Math.floor((left+MW/s)/256),ty0=Math.max(0,Math.floor(top/256)),ty1=Math.min(2**z-1,Math.floor((top+MH/s)/256));const jobs=[];
+    for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)jobs.push([tx,ty]);allN=jobs.length;let done=0;
+    const run=async()=>{while(jobs.length){const[tx,ty]=jobs.shift();const wx=((tx%2**z)+2**z)%2**z;const img=await loadImg(T.u.replace('{z}',z).replace('{x}',wx).replace('{y}',ty));
+      if(img){cx.drawImage(img,(tx*256-left)*s,(ty*256-top)*s,256*s+.5,256*s+.5);okN++}done++;if(done%8===0)toast(`Mengunduh basemap ${done}/${allN}…`)}};
+    await Promise.all(Array.from({length:8},run));
+    if(okN)base=cv.toDataURL('image/jpeg',.9)}catch(e){base=null}
+  const dark=!!(base&&T.dark),lab=dark?'#ffffff':'#101a3f',halo=dark?'#101a3f':'#ffffff';
+  const mpp=40075016.686*Math.cos((y0+y1)/2*Math.PI/180)/(256*2**z)/s;
+  const scaleN=(()=>{const r=MW*mpp*1000/(MW/W*420);const m=10**Math.floor(Math.log10(r));return Math.round(r/m*2)/2*m})();
+  const gt={},pt={};l.forEach(t=>{if(t.type==='terbang')gt[t.target]=t;else(pt[t.target]??=[]).push(t)});
+  const path=c=>'M'+c.map(q=>PJ(q[0],q[1]).map(v=>v.toFixed(1)).join(' ')).join('L')+'Z';
+  const txt=(x,y,t,fs,w,anchor='middle',fill=lab,st=halo)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs}" font-weight="${w}" text-anchor="${anchor}" fill="${fill}" stroke="${st}" stroke-width="${fs/5}" paint-order="stroke" stroke-linejoin="round">${esc(t)}</text>`;
+  let m=`<defs><clipPath id="fr"><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}"/></clipPath></defs>`;
+  m+=base?`<image href="${base}" x="${MX}" y="${MY}" width="${MW}" height="${MH}"/>`:`<rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" fill="#eef2f8"/>`;
+  m+=`<g clip-path="url(#fr)">`;
+  // graticule
+  const lonL=left/256/2**z*360-180,lonR=(left+MW/s)/256/2**z*360-180,lat=yy=>{const n=Math.PI-2*Math.PI*yy/(256*2**z);return 180/Math.PI*Math.atan(Math.sinh(n))},latT=lat(top),latB=lat(top+MH/s);
+  const stx=niceStep(lonR-lonL),sty=niceStep(latT-latB),gx=[],gy=[];
+  for(let v=Math.ceil(lonL/stx)*stx;v<=lonR;v+=stx)gx.push(+v.toFixed(6));for(let v=Math.ceil(latB/sty)*sty;v<=latT;v+=sty)gy.push(+v.toFixed(6));
+  const gl=dark?'rgba(255,255,255,.35)':'rgba(16,26,63,.25)';
+  gx.forEach(v=>{const x=PJ(v,0)[0];m+=`<line x1="${x}" y1="${MY}" x2="${x}" y2="${MY+MH}" stroke="${gl}" stroke-width="1.5" stroke-dasharray="10 8"/>`});
+  gy.forEach(v=>{const y=PJ(0,v)[1];m+=`<line x1="${MX}" y1="${y}" x2="${MX+MW}" y2="${y}" stroke="${gl}" stroke-width="1.5" stroke-dasharray="10 8"/>`});
+  // grids
+  m+=G.GR.map(g=>{const t=gt[g.id],st=stateOf('terbang',g.id),pc=t?pcol(t.person):null,c=SC[st.s];
+    const sty=pc?`fill="${pc}" fill-opacity=".38" stroke="${pc}" stroke-width="6"`:st.s==='selesai'?`fill="${c}" fill-opacity=".35" stroke="${c}" stroke-width="3"`:st.s==='belum'?`fill="none" stroke="${dark?'#ffffff':'#56607e'}" stroke-opacity=".9" stroke-width="2"`:`fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="3"${st.s==='tidak'?' stroke-dasharray="12 8"':''}`;
+    const[cx,cy]=PJ(g.ll[1],g.ll[0]);return `<path d="${path(g.c0)}" ${sty}/>`+txt(cx,cy+11,g.id,pc?34:26,pc?700:500)}).join('');
+  if(G.geo.aoi.length)m+=`<path d="${path(G.geo.aoi)}" fill="none" stroke="#ffffff" stroke-width="8" stroke-opacity=".8"/><path d="${path(G.geo.aoi)}" fill="none" stroke="#e11d48" stroke-width="4.5" stroke-dasharray="18 10"/>`;
+  m+=G.geo.lines.map(ln=>`<path d="${path(ln.c).slice(0,-1)}" fill="none" stroke="${dark?'#ffffff':'#1d2b71'}" stroke-width="2.5" stroke-dasharray="14 9" opacity=".85"/>`).join('');
+  // points
+  m+=G.PTS.map(p=>{const ts=pt[p.id],[x,y]=PJ(p.x,p.y);
+    if(ts){const r=15,c=pcol(ts[0].person),sh=p.k==='BM'?`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}"`:`<circle cx="${x}" cy="${y}" r="${r}"`;
+      return `${sh} fill="${c}" stroke="#ffffff" stroke-width="4"/>`+txt(x+r+10,y+11,`${p.id} (${ts.map(t=>t.type==='pasang'?'P':'U').join('+')})`,32,700,'start')}
+    const sp=stateOf('pasang',p.id).s,su=stateOf('ukur',p.id).s,a=sp==='belum'?'#ffffff':SC[sp],b=su==='belum'?'#ffffff':SC[su],r=10;
+    const half=p.k==='BM'?`<rect x="${x-r}" y="${y-r}" width="${r}" height="${2*r}" fill="${a}"/><rect x="${x}" y="${y-r}" width="${r}" height="${2*r}" fill="${b}"/><rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" fill="none" stroke="#101a3f" stroke-width="2.5"/>`
+      :`<path d="M${x} ${y-r}A${r} ${r} 0 0 0 ${x} ${y+r}Z" fill="${a}"/><path d="M${x} ${y-r}A${r} ${r} 0 0 1 ${x} ${y+r}Z" fill="${b}"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#101a3f" stroke-width="2.5"/>`;
+    return half+txt(x+r+8,y+8,p.id,24,600,'start')}).join('');
+  G.CORS.forEach(c=>{const[x,y]=PJ(c.x,c.y);if(x>MX&&x<MX+MW&&y>MY&&y<MY+MH)m+=`<path d="M${x} ${y-16}L${x+14} ${y+10}L${x-14} ${y+10}Z" fill="#101a3f" stroke="#fff" stroke-width="3"/>`+txt(x+20,y+10,c.id,26,700,'start')});
+  m+=`</g><rect x="${MX}" y="${MY}" width="${MW}" height="${MH}" fill="none" stroke="#101a3f" stroke-width="4"/>`;
+  // graticule labels + ticks
+  gx.forEach(v=>{const x=PJ(v,0)[0];m+=`<line x1="${x}" y1="${MY-14}" x2="${x}" y2="${MY}" stroke="#101a3f" stroke-width="2"/><line x1="${x}" y1="${MY+MH}" x2="${x}" y2="${MY+MH+14}" stroke="#101a3f" stroke-width="2"/><text x="${x}" y="${MY-22}" font-size="22" text-anchor="middle" fill="#101a3f">${dms(v,'x')}</text><text x="${x}" y="${MY+MH+40}" font-size="22" text-anchor="middle" fill="#101a3f">${dms(v,'x')}</text>`});
+  gy.forEach(v=>{const y=PJ(0,v)[1];m+=`<line x1="${MX-14}" y1="${y}" x2="${MX}" y2="${y}" stroke="#101a3f" stroke-width="2"/><line x1="${MX+MW}" y1="${y}" x2="${MX+MW+14}" y2="${y}" stroke="#101a3f" stroke-width="2"/><text transform="translate(${MX-22} ${y}) rotate(-90)" font-size="22" text-anchor="middle" fill="#101a3f">${dms(v,'y')}</text><text transform="translate(${MX+MW+36} ${y}) rotate(-90)" font-size="22" text-anchor="middle" fill="#101a3f">${dms(v,'y')}</text>`});
+  // north arrow + scale bar on map
+  m+=`<g transform="translate(${MX+MW-110},${MY+40})"><rect x="-56" y="-10" width="112" height="150" rx="14" fill="#ffffff" fill-opacity=".9"/><path d="M0 4L34 96L0 76L-34 96Z" fill="#101a3f"/><path d="M0 4L0 76L-34 96Z" fill="#5a6585"/><text y="130" font-size="30" font-weight="700" text-anchor="middle" fill="#101a3f">U</text></g>`;
+  const target=MW*.2*mpp,mag=10**Math.floor(Math.log10(target)),nice=[1,2,2.5,5,10].map(k=>k*mag).filter(v=>v<=target).pop()||mag,sbw=nice/mpp;
+  m+=`<g transform="translate(${MX+40},${MY+MH-80})"><rect x="-20" y="-58" width="${sbw+80}" height="104" rx="12" fill="#ffffff" fill-opacity=".9"/>${[0,1,2,3].map(i=>`<rect x="${i*sbw/4}" y="0" width="${sbw/4}" height="16" fill="${i%2?'#ffffff':'#101a3f'}" stroke="#101a3f" stroke-width="2"/>`).join('')}<text x="0" y="-14" font-size="24" text-anchor="middle" fill="#101a3f">0</text><text x="${sbw/2}" y="-14" font-size="24" text-anchor="middle" fill="#101a3f">${fmtLen(nice/2)}</text><text x="${sbw}" y="-14" font-size="24" text-anchor="middle" fill="#101a3f">${fmtLen(nice)}</text></g>`;
+  // ---- panel
+  const lg=await logoUri();let y=MY,r='';const box=(h,body)=>{const o=`<rect x="${PX}" y="${y}" width="${PW}" height="${h}" fill="#ffffff" stroke="#101a3f" stroke-width="3"/>`+body;y+=h;return o};
+  r+=box(190,lg?`<image href="${lg}" x="${PX+(PW-640)/2}" y="${y+24}" width="640" height="142"/>`:`<text x="${PX+PW/2}" y="${y+110}" font-size="56" font-weight="700" text-anchor="middle" fill="#1d2b71">ALTIMETRI</text>`);
+  const tl=[...wrapT(P.project.name,34)],cl=P.project.client?wrapT(P.project.client,46):[];
+  let tb=`<rect x="${PX}" y="${y}" width="${PW}" height="12" fill="#2a9d8f"/><text x="${PX+PW/2}" y="${y+78}" font-size="46" font-weight="700" text-anchor="middle" fill="#1d2b71" letter-spacing="2">PETA RENCANA KERJA</text><text x="${PX+PW/2}" y="${y+124}" font-size="30" font-weight="700" text-anchor="middle" fill="#1d2b71" letter-spacing="4">SURVEI FOTO UDARA</text>`;
+  let ty=y+180;tl.forEach(x=>{tb+=`<text x="${PX+PW/2}" y="${ty}" font-size="32" font-weight="700" text-anchor="middle" fill="#101a3f">${esc(x.trim())}</text>`;ty+=40});
+  cl.forEach(x=>{tb+=`<text x="${PX+PW/2}" y="${ty}" font-size="24" text-anchor="middle" fill="#5a6585">${esc(x.trim())}</text>`;ty+=32});ty+=18;
+  tb+=`<rect x="${PX+40}" y="${ty-36}" width="${PW-80}" height="58" rx="29" fill="#2a9d8f"/><text x="${PX+PW/2}" y="${ty+4}" font-size="30" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(fmtLong(d))}</text>`;ty+=56;
+  r+=box(ty-y,tb);
+  // legend
+  let ly=y+96,lgd=`<text x="${PX+30}" y="${y+48}" font-size="28" font-weight="700" fill="#1d2b71">LEGENDA</text>`;
+  const row=(sym,t)=>{lgd+=`<g transform="translate(${PX+40},${ly})">${sym}</g><text x="${PX+110}" y="${ly+9}" font-size="23" fill="#101a3f">${esc(t)}</text>`;ly+=40};
+  const sq=(f,st,dash='')=>`<rect x="0" y="-14" width="46" height="26" fill="${f}" stroke="${st}" stroke-width="3" ${dash}/>`;
+  row(sq('none','#56607e'),'Grid terbang belum dikerjakan');row(sq(SC.rencana+'40',SC.rencana),'Grid terbang terjadwal hari lain');row(sq(SC.selesai+'5a',SC.selesai),'Grid terbang selesai');row(sq(SC.tidak+'30',SC.tidak,'stroke-dasharray="8 5"'),'Grid terbang tidak terlaksana');
+  row(sq('#1f5fd160','#1f5fd1').replace('stroke-width="3"','stroke-width="6"'),'Jadwal terbang tanggal ini (warna personel)');
+  row(`<circle cx="23" cy="0" r="12" fill="#e0115f" stroke="#fff" stroke-width="3"/>`,'CP/BM dijadwalkan tanggal ini (P/U)');
+  row(`<path d="M23 -12A12 12 0 0 0 23 12Z" fill="${SC.selesai}"/><path d="M23 -12A12 12 0 0 1 23 12Z" fill="${SC.rencana}"/><circle cx="23" cy="0" r="12" fill="none" stroke="#101a3f" stroke-width="2.5"/>`,'Titik CP: kiri pemasangan, kanan pengukuran');
+  row(`<rect x="12" y="-11" width="22" height="22" fill="#fff" stroke="#101a3f" stroke-width="2.5"/>`,'Titik BM (benchmark)');
+  row(`<path d="M23 -14L36 10L10 10Z" fill="#101a3f"/>`,'Stasiun CORS');
+  row(`<line x1="0" y1="0" x2="46" y2="0" stroke="#e11d48" stroke-width="4" stroke-dasharray="12 7"/>`,'Batas AOI');
+  row(`<line x1="0" y1="0" x2="46" y2="0" stroke="#1d2b71" stroke-width="2.5" stroke-dasharray="10 6"/>`,'Baseline ke CORS');
+  lgd+=`<text x="${PX+40}" y="${ly+6}" font-size="20" fill="#5a6585">Warna status: abu-abu belum · oranye rencana · hijau selesai · merah tidak</text>`;ly+=30;
+  r+=box(ly-y+10,lgd);
+  // crew + tasks (fills remaining space)
+  const infoH=300,avail=H-110-infoH-y;let py=y+48,crew=`<text x="${PX+30}" y="${py}" font-size="28" font-weight="700" fill="#1d2b71">PEMBAGIAN TUGAS · ${l.length} tugas</text>`;py+=46;
+  const pids=[...new Set([...activeTeam().map(q=>q.id),...l.map(t=>t.person)])];let cut=0;
+  for(const i of pids){const ts=l.filter(t=>t.person===i);if(py>y+avail-40){cut++;continue}
+    crew+=`<circle cx="${PX+44}" cy="${py-9}" r="11" fill="${pcol(i)}"/><text x="${PX+66}" y="${py}" font-size="25" font-weight="700" fill="#101a3f">${esc(pname(i))}</text>`;py+=34;
+    if(!ts.length){crew+=`<text x="${PX+66}" y="${py}" font-size="21" fill="#5a6585">Tidak ada tugas</text>`;py+=36;continue}
+    for(const ty2 of TORD){const ids=ts.filter(t=>t.type===ty2).map(t=>t.target);if(!ids.length)continue;for(const x of wrapT(TY[ty2]+': '+ids.join(', '),52)){if(py>y+avail-20){cut++;break}crew+=`<text x="${PX+66}" y="${py}" font-size="21" fill="#101a3f" xml:space="preserve">${esc(x)}</text>`;py+=30}}py+=12}
+  if(cut)crew+=`<text x="${PX+30}" y="${y+avail-14}" font-size="20" fill="#dc2626">Sebagian daftar tidak muat, lihat CSV jadwal</text>`;
+  r+=box(avail,crew);
+  // info block
+  const inf=[['Sistem koordinat','Geografis WGS 84 (EPSG:4326)'],['Skala cetak','± 1 : '+Math.round(scaleN).toLocaleString('id-ID')+' (A3)'],['Basemap',base?T.a:'tidak tersedia, peta vektor saja'],['Sumber data','KML project, Track Survei'],['Dicetak',new Date().toLocaleString('id-ID')]];
+  let iy=y+42,ib='';inf.forEach(([k,v])=>{ib+=`<text x="${PX+30}" y="${iy}" font-size="20" font-weight="700" fill="#5a6585">${k}</text>`;wrapT(v,48).forEach((x,j)=>{ib+=`<text x="${PX+250}" y="${iy+j*26}" font-size="20" fill="#101a3f">${esc(x.trim())}</text>`});iy+=Math.max(1,wrapT(v,48).length)*26+10});
+  ib+=`<rect x="${PX}" y="${y+infoH-44}" width="${PW}" height="44" fill="#1d2b71"/><text x="${PX+PW/2}" y="${y+infoH-14}" font-size="20" font-weight="700" text-anchor="middle" fill="#ffffff" letter-spacing="2">ALTIMETRI SPASIAL TEKNOLOGI</text>`;
+  r+=box(infoH,ib);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif"><rect width="${W}" height="${H}" fill="#ffffff"/><rect x="40" y="40" width="${W-80}" height="${H-80}" fill="none" stroke="#101a3f" stroke-width="6"/>${m}${r}</svg>`;
+  return{svg,W,H,base:!!base,okN,allN}}
+let exporting=false;
+async function png(){if(exporting)return;exporting=true;const b=$('[data-act=png]');b.disabled=true;const old=b.textContent;b.textContent='Membuat peta…';
+  try{if(!tasksOn(sel.date).length)toast('Tanggal ini belum ada tugas, peta tetap dibuat');
+    const sh=await buildSheet();const url=URL.createObjectURL(new Blob([sh.svg],{type:'image/svg+xml'}));let blob=null;
+    try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=sh.W;c.height=sh.H;c.getContext('2d').drawImage(img,0,0);blob=await new Promise(res=>c.toBlob(res,sh.base?'image/jpeg':'image/png',.92))}catch(e){blob=null}finally{URL.revokeObjectURL(url)}
+    const fn=`peta-kerja-${slug(P.project.name)}-${sel.date}`;
+    if(blob)save(fn+(sh.base?'.jpg':'.png'),blob);else save(fn+'.svg',sh.svg);
+    if(!sh.base)setTimeout(()=>toast('Basemap tidak bisa dimuat, peta dibuat tanpa basemap'),1600)}
+  catch(e){console.error(e);toast('Gagal membuat peta: '+(e.message||e))}
+  finally{exporting=false;b.disabled=false;b.textContent=old}}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;

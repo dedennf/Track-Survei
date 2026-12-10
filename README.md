@@ -11,7 +11,8 @@ Fitur utama:
 - Peta Leaflet dengan basemap **Citra satelit Esri**, **Topografi Esri**, dan **OpenStreetMap** (pilih lewat ikon lapisan di kanan atas peta).
 - Simbologi status yang konsisten di peta, daftar target, badge, dan grafik: **abu-abu = belum**, **oranye = rencana**, **hijau = selesai**, **merah = tidak terlaksana**. Garis tebal berwarna personel = jadwal pada tanggal yang dipilih.
 - Jadwal per tanggal per personel, tombol Terlaksana/Tidak, catatan lapangan, jadwalkan ulang.
-- Unduhan peta kerja (PNG), CSV harian dan CSV seluruh progres, teks siap tempel ke WhatsApp.
+- Peta menampilkan semua progres sekaligus: grid diwarnai status terbang, titik CP/BM dibelah dua (kiri pemasangan, kanan pengukuran). Tidak perlu pindah ke mode Terbang.
+- Unduhan peta kerja ukuran A3 landscape (JPG) dengan basemap aktif, CSV harian dan CSV seluruh progres, teks siap tempel ke WhatsApp.
 - Login admin dengan username dan password dari Environment Variables Vercel.
 
 ## Arsitektur
@@ -90,5 +91,5 @@ Lalu buka http://localhost:3000. Tanpa `KV_REST_API_URL`, data disimpan di memor
 
 ## Catatan
 - Situs publik: koordinat titik dan nama personel bisa dilihat siapa pun yang punya link.
-- Ekspor PNG berisi peta vektor (tanpa basemap) agar ringan dan jelas saat dicetak atau dikirim lewat WhatsApp.
+- Unduh peta membuat lembar A3 landscape (3508×2480 px, ±300 dpi) memakai basemap yang sedang aktif: grid koordinat, panah utara, skala batang, logo dan judul, legenda, pembagian tugas, serta info sistem koordinat dan sumber basemap. Kalau tile basemap gagal dimuat, peta tetap diunduh sebagai PNG tanpa basemap.
 - Versi lama (GitHub Pages dan artifact claude.ai) disimpan di folder `arsip/`.

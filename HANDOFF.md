@@ -56,3 +56,8 @@ Dikerjakan:
 1. Pengguna menambahkan Upstash for Redis lewat Vercel Storage dan mengisi env login (README).
 2. Uji di preview deploy branch, lalu merge ke `main` untuk produksi (https://trackaltimetri.vercel.app/).
 3. Buat project Kaltim dari `contoh/SURVEI PLAN_KALTIM_REVISI.kml`.
+
+## v2.2 (peta overlay penuh + unduh peta A3)
+- Peta selalu menampilkan semua progres: grid diwarnai status terbang, titik pakai ikon dua belahan (kiri pasang, kanan ukur), cincin warna personel bila ada tugas di tanggal terpilih. Klik grid = jadwal terbang, klik titik = jenis yang dipilih (pasang/ukur).
+- `buildSheet()` di index.html: lembar A3 landscape, tile basemap aktif (Esri Imagery/Topo/OSM) dijahit di canvas lalu digabung dengan overlay SVG. Batas 360 tile, 8 unduhan paralel. Fallback PNG tanpa basemap kalau tile gagal (CORS).
+- Diuji dengan tile tiruan. Tile Esri/OSM asli belum bisa diuji dari container, cek di situs langsung.
