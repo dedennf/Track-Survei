@@ -179,7 +179,7 @@ h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top
 .fk{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600}
 .fk.keluar{background:#fde8e8;color:#b42318}.fk.masuk{background:#e3f6ec;color:#127a3e}
 #vFin a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
-#fFlt{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;background:#fff;color:var(--ink)}
+#fFlt,#fFltCat{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:15px;background:#fff;color:var(--ink)}
 .fact{display:flex;gap:6px;justify-content:flex-end}.fact button{min-height:36px;padding:0 10px;border-radius:8px;border:1.5px solid var(--line);background:#fff}
 @media(max-width:760px){.fgrid{grid-template-columns:1fr 1fr}.fgrid .w2{grid-column:1/-1}}
 .note{grid-column:1/-1;width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--panel);font-size:16px}
@@ -390,17 +390,17 @@ dialog .dlg h2{color:var(--navy)}
       <form id="fForm" class="fgrid" autocomplete="off">
         <label>Tanggal<input type="date" id="fDate" required></label>
         <label>Jenis<select id="fKind"><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option></select></label>
-        <label>Kategori<input type="text" id="fCat" maxlength="40" list="finCats" placeholder="Transportasi"></label>
+        <label>Kategori<select id="fCatSel"></select></label>
         <label>Jumlah (Rp)<input type="text" id="fAmt" inputmode="numeric" placeholder="0"></label>
+        <label class="w2" id="fCatWrap" hidden>Kategori lainnya<input type="text" id="fCat" maxlength="40" placeholder="Tulis nama kategori"></label>
         <label class="w2">Keterangan<input type="text" id="fDesc" maxlength="200" required placeholder="Sewa mobil ke lokasi 3 hari"></label>
         <label class="w2">Link Google Drive (nota / bukti)<input type="url" id="fLink" maxlength="600" placeholder="https://drive.google.com/file/d/…"></label>
         <p class="derr w4" id="fErr" hidden></p>
         <div class="acts2 w4"><button type="button" class="btn" id="fCancel" hidden>Batal ubah</button><button class="btn pri" type="submit" id="fSave">Tambah</button></div>
       </form>
-      <datalist id="finCats"><option>Transportasi</option><option>Akomodasi</option><option>Konsumsi</option><option>Sewa alat</option><option>Upah personel</option><option>Bahan BM/CP</option><option>Perizinan</option><option>Operasional</option><option>Termin klien</option><option>Lainnya</option></datalist>
     </section>
     <section class="card">
-      <div class="dayh"><h2>Daftar catatan</h2><div class="row"><select id="fFlt" aria-label="Saring jenis"><option value="">Semua</option><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option></select><button class="btn" data-act="fincsv">Unduh CSV</button></div></div>
+      <div class="dayh"><h2>Daftar catatan</h2><div class="row"><select id="fFlt" aria-label="Saring jenis"><option value="">Semua jenis</option><option value="keluar">Pengeluaran</option><option value="masuk">Pemasukan</option></select><select id="fFltCat" aria-label="Saring kategori"></select><button class="btn" data-act="fincsv">Unduh CSV</button></div></div>
       <div class="scroll"><table class="stack" id="fTable"></table></div>
       <p class="ks" id="fFoot"></p>
     </section>
@@ -1009,6 +1009,21 @@ function geoPdf(jpg,sh){const enc=new TextEncoder(),parts=[],off=[];let len=0;
 
 /* ---------- finance (admin only) ---------- */
 let view='prog',FIN=null,finEdit=null,finPid=null;
+// Kategori mengikuti pembagian biaya jasa konsultansi (INKINDO): remunerasi personel + biaya langsung
+const FGRP={keluar:[['Personel (remunerasi)',['Upah / honor personel lapangan','Honor tenaga ahli','Tenaga lokal / pemandu / porter','Uang harian & lembur','BPJS / asuransi personel']],
+  ['Perjalanan & mobilisasi',['Tiket pesawat / kapal','Transportasi darat (sewa mobil, BBM)','Transportasi lokal (ojek, perahu)','Akomodasi / penginapan','Konsumsi','Mobilisasi & demobilisasi alat']],
+  ['Peralatan',['Sewa drone / pesawat','Sewa GNSS / alat ukur','Langganan CORS / data koreksi','Baterai & perlengkapan drone','Perawatan / perbaikan alat','Asuransi alat','Pengiriman alat / ekspedisi']],
+  ['Material lapangan',['Bahan BM/CP (patok, cat, semen)','Premark / tanda GCP','Perlengkapan K3 / APD']],
+  ['Pengolahan & pelaporan',['Lisensi software / cloud processing','Penyimpanan data (harddisk, server)','Cetak peta & laporan']],
+  ['Administrasi & lainnya',['Perizinan terbang & surat','Koordinasi lokasi & keamanan','Komunikasi & internet','ATK & keperluan kantor','Pajak','Biaya bank / transfer','Kas kecil lapangan','Lainnya']]],
+  masuk:[['Pembayaran kontrak',['Uang muka (DP)','Termin 1','Termin 2','Termin 3','Termin 4','Pelunasan','Pencairan retensi']],
+  ['Tambahan & penggantian',['Pekerjaan tambah (addendum)','Reimburse dari klien','Pengembalian dana / refund']],
+  ['Internal',['Setoran kas / modal perusahaan','Pinjaman / talangan','Lainnya']]]};
+const FCAT={keluar:FGRP.keluar.flatMap(g=>g[1]),masuk:FGRP.masuk.flatMap(g=>g[1])};
+const LAIN='__lain';
+function fillCats(cur){const k=$('#fKind').value,l=FCAT[k];const known=!cur||l.includes(cur);
+  $('#fCatSel').innerHTML=FGRP[k].map(([g,cs])=>`<optgroup label="${esc(g)}">${cs.filter(c=>c!=='Lainnya').map(c=>`<option>${esc(c)}</option>`).join('')}</optgroup>`).join('')+`<option value="${LAIN}">Lainnya (tulis sendiri)…</option>`;
+  $('#fCatSel').value=cur?(known&&cur!=='Lainnya'?cur:LAIN):l[0];$('#fCat').value=known?'':cur;$('#fCatWrap').hidden=$('#fCatSel').value!==LAIN}
 const rp=n=>'Rp '+Math.round(n||0).toLocaleString('id-ID');
 const okUrl=u=>/^https:\/\//i.test(u||'');
 function setTab(v){if(v==='fin'&&!me.admin)v='prog';view=v;$('#vProg').hidden=v!=='prog';$('#vFin').hidden=v!=='fin';$('#dnav').hidden=v==='fin'||!P;
@@ -1025,21 +1040,26 @@ function renderFin(){if(view!=='fin')return;const f=FIN,it=f?f.items:[];
   $('#fKpi').innerHTML=!f?'<p class="empty">Memuat…</p>':`<div style="--kc:#127a3e"><div class="kl">Pemasukan</div><div class="kv" style="font-size:clamp(22px,3vw,30px)">${rp(inn)}</div><div class="ks">${it.filter(x=>x.kind==='masuk').length} catatan</div></div>
     <div style="--kc:#b42318"><div class="kl">Pengeluaran</div><div class="kv" style="font-size:clamp(22px,3vw,30px)">${rp(out)}</div><div class="ks">${it.filter(x=>x.kind==='keluar').length} catatan</div></div>
     <div style="--kc:var(--navy)"><div class="kl">Saldo</div><div class="kv" style="font-size:clamp(22px,3vw,30px);color:${inn-out<0?'#b42318':'inherit'}">${inn-out<0?'− ':''}${rp(Math.abs(inn-out))}</div><div class="ks">pemasukan dikurangi pengeluaran</div></div>
-    <div style="--kc:var(--teal,#2a9d8f)"><div class="kl">Pengeluaran terbesar</div>${top.length?top.map(([k,v])=>`<div class="ks"><b>${esc(k)}</b> ${rp(v)}</div>`).join(''):'<div class="ks">Belum ada</div>'}</div>`;
-  const fl=$('#fFlt').value,rows=it.filter(x=>!fl||x.kind===fl).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+    <div style="--kc:var(--teal,#2a9d8f)"><div class="kl">Pengeluaran terbesar per kategori</div>${top.length?top.map(([k,v])=>`<div class="ks"><b>${esc(k)}</b> ${rp(v)}</div>`).join(''):'<div class="ks">Belum ada</div>'}</div>`;
+  const fl=$('#fFlt').value,fc0=$('#fFltCat').value,cs=[...new Set(it.filter(x=>!fl||x.kind===fl).map(x=>x.cat||'Tanpa kategori'))].sort();
+  $('#fFltCat').innerHTML='<option value="">Semua kategori</option>'+cs.map(c=>`<option>${esc(c)}</option>`).join('');const fc=cs.includes(fc0)?fc0:'';$('#fFltCat').value=fc;
+  const rows=it.filter(x=>(!fl||x.kind===fl)&&(!fc||(x.cat||'Tanpa kategori')===fc)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   $('#fTable').innerHTML=!f?'':rows.length?'<thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th class="n">Jumlah</th><th>Bukti</th><th></th></tr></thead><tbody>'+rows.map(x=>`<tr><td data-l="Tanggal">${esc(fmtShort(x.date))}</td><td data-l="Jenis"><span class="fk ${x.kind}">${x.kind==='masuk'?'Pemasukan':'Pengeluaran'}</span></td><td data-l="Kategori">${esc(x.cat||'–')}</td><td data-l="Keterangan">${esc(x.desc)}</td><td data-l="Jumlah" class="n">${rp(x.amount)}</td><td data-l="Bukti">${okUrl(x.link)?`<a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Buka Drive ↗</a>`:'<span class="ks">–</span>'}</td><td><span class="fact"><button data-act="finedit" data-id="${esc(x.id)}">Ubah</button><button data-act="findel" data-id="${esc(x.id)}" aria-label="Hapus ${esc(x.desc)}">Hapus</button></span></td></tr>`).join('')+'</tbody>':`<tbody><tr><td><p class="empty">${it.length?'Tidak ada catatan untuk saringan ini.':'Belum ada catatan keuangan.'}</p></td></tr></tbody>`;
-  $('#fFoot').textContent=f&&f.updated?`Terakhir diubah ${new Date(f.updated).toLocaleString('id-ID')} oleh ${f.by||'admin'}`:''}
-function finReset(){finEdit=null;$('#fForm').reset();$('#fDate').value=today();$('#fFormT').textContent='Tambah catatan';$('#fSave').textContent='Tambah';$('#fCancel').hidden=true;$('#fErr').hidden=true}
+  const sm=rows.reduce((a,x)=>a+(x.kind==='masuk'?x.amount:-x.amount),0);
+  $('#fFoot').textContent=(f&&(fl||fc)&&rows.length?`Total tampilan ini: ${sm<0?'− ':''}${rp(Math.abs(sm))} · `:'')+(f&&f.updated?`Terakhir diubah ${new Date(f.updated).toLocaleString('id-ID')} oleh ${f.by||'admin'}`:'')}
+function finReset(){finEdit=null;$('#fForm').reset();fillCats();$('#fDate').value=today();$('#fFormT').textContent='Tambah catatan';$('#fSave').textContent='Tambah';$('#fCancel').hidden=true;$('#fErr').hidden=true}
+$('#fKind').addEventListener('change',()=>fillCats());fillCats();
+$('#fCatSel').addEventListener('change',()=>{const l=$('#fCatSel').value===LAIN;$('#fCatWrap').hidden=!l;if(l)$('#fCat').focus()});
 $('#fAmt').addEventListener('input',e=>{const d=e.target.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');e.target.value=d?(+d).toLocaleString('id-ID'):''});
 $('#fForm').addEventListener('submit',async e=>{e.preventDefault();if(!FIN)return;$('#fErr').hidden=true;const link=$('#fLink').value.trim();
   if(link&&!okUrl(link)){$('#fErr').textContent='Link harus diawali https://';$('#fErr').hidden=false;return}
-  const x={id:finEdit||Math.random().toString(36).slice(2,10),date:$('#fDate').value,kind:$('#fKind').value,cat:$('#fCat').value.trim(),desc:$('#fDesc').value.trim(),amount:+$('#fAmt').value.replace(/\D/g,'')||0,link};
+  const x={id:finEdit||Math.random().toString(36).slice(2,10),date:$('#fDate').value,kind:$('#fKind').value,cat:$('#fCatSel').value===LAIN?($('#fCat').value.trim()||'Lainnya'):$('#fCatSel').value,desc:$('#fDesc').value.trim(),amount:+$('#fAmt').value.replace(/\D/g,'')||0,link};
   const items=finEdit?FIN.items.map(y=>y.id===finEdit?x:y):[...FIN.items,x];const b=$('#fSave');b.disabled=true;
   if(await saveFin({...FIN,items},finEdit?'Catatan diperbarui':'Catatan ditambahkan'))finReset();b.disabled=false});
 $('#fCancel').addEventListener('click',finReset);
-$('#fFlt').addEventListener('change',renderFin);
+$('#fFlt').addEventListener('change',()=>{$('#fFltCat').value='';renderFin()});$('#fFltCat').addEventListener('change',renderFin);
 $('#fFolder').addEventListener('change',async e=>{if(!FIN)return;const v=e.target.value.trim();if(v&&!okUrl(v))return toast('Link folder harus diawali https://');if(v!==(FIN.folder||''))await saveFin({...FIN,folder:v},'Link folder disimpan')});
-function finEditStart(id){const x=FIN&&FIN.items.find(y=>y.id===id);if(!x)return;finEdit=id;$('#fDate').value=x.date;$('#fKind').value=x.kind;$('#fCat').value=x.cat;$('#fDesc').value=x.desc;$('#fAmt').value=x.amount?x.amount.toLocaleString('id-ID'):'';$('#fLink').value=x.link;
+function finEditStart(id){const x=FIN&&FIN.items.find(y=>y.id===id);if(!x)return;finEdit=id;$('#fDate').value=x.date;$('#fKind').value=x.kind;fillCats(x.cat||FCAT[x.kind][0]);$('#fDesc').value=x.desc;$('#fAmt').value=x.amount?x.amount.toLocaleString('id-ID'):'';$('#fLink').value=x.link;
   $('#fFormT').textContent='Ubah catatan';$('#fSave').textContent='Simpan perubahan';$('#fCancel').hidden=false;$('#fForm').scrollIntoView({behavior:'smooth',block:'center'});$('#fDesc').focus()}
 async function finDel(id){const x=FIN&&FIN.items.find(y=>y.id===id);if(!x||!confirm(`Hapus catatan "${x.desc}" (${rp(x.amount)})?`))return;if(finEdit===id)finReset();await saveFin({...FIN,items:FIN.items.filter(y=>y.id!==id)},'Catatan dihapus')}
 function finCsv(){if(!FIN||!FIN.items.length)return toast('Belum ada catatan');const l=[...FIN.items].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
