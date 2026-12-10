@@ -229,13 +229,19 @@ dialog::backdrop{background:rgba(7,15,38,.55)}
 dialog .dlg h2{color:var(--navy)}
 .dlg h2{font-size:24px}
 .dlg label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
-.dlg input[type=text],.dlg input[type=password],.dlg textarea,.dlg input[type=file]{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:16px;color:var(--ink);background:var(--bg)}
+.dlg input[type=text],.dlg input[type=password],.dlg textarea,.dlg input[type=file],.dlg select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:16px;color:var(--ink);background:var(--bg)}
 .dlg textarea{min-height:70px}
 .dlg .acts2{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .dlg .acts2 .sp{flex:1}
 .derr{color:var(--s-tidak);font-size:14px;margin:0}
 .kmlsum{background:var(--panel);border-radius:8px;padding:10px 12px;font-size:14px;margin:0}
 .kmlsum ul{margin:4px 0 0;padding-left:20px}
+.brand{border:1px solid var(--line,#dfe4ee);border-radius:10px;padding:10px 12px 12px;margin:0;display:grid;gap:10px}
+.brand legend{font-size:14px;font-weight:700;color:var(--ink,#101a3f);padding:0 4px}
+.brand .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lgprev{display:flex;align-items:center;justify-content:center;min-height:64px;background:#fff;border:1px dashed var(--line,#dfe4ee);border-radius:8px;padding:8px;font-size:13px;color:var(--mute)}
+.lgprev img{max-height:70px;max-width:100%}
+@media(max-width:560px){.brand .two{grid-template-columns:1fr}}
 .tm{display:grid;gap:8px}
 .tm .r{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:8px;align-items:center}
 .tm input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
@@ -314,7 +320,7 @@ dialog .dlg h2{color:var(--navy)}
       </section>
       <section class="card">
         <div class="dayh"><h2 id="dayTitle">Jadwal</h2>
-          <div class="row"><button class="btn" data-act="copy">Salin teks</button><button class="btn" data-act="csv">CSV</button><button class="btn pri" data-act="png">Unduh peta</button></div></div>
+          <div class="row"><button class="btn" data-act="copy">Salin teks</button><button class="btn" data-act="csv">CSV</button><button class="btn pri" data-act="png">Unduh peta</button><button class="btn" data-act="geopdf" title="PDF bergeoreferensi untuk Avenza Maps, QGIS, Acrobat">GeoPDF</button></div></div>
         <p class="ks" id="dSum"></p>
         <textarea id="copyBox" hidden readonly aria-label="Teks jadwal"></textarea>
         <div id="day"></div>
@@ -355,6 +361,13 @@ dialog .dlg h2{color:var(--navy)}
   <label><span id="pKmlLbl">File KML</span><input type="file" id="pKml" accept=".kml,application/vnd.google-earth.kml+xml"></label>
   <div class="kmlsum" id="pKmlSum">Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).</div>
   <a href="contoh/template-project-survei.kml" download class="ks">Unduh template KML contoh</a>
+  <fieldset class="brand"><legend>Tampilan peta unduhan</legend>
+    <label>Nama perusahaan / instansi<input type="text" id="pOrg" maxlength="80" placeholder="ALTIMETRI SPASIAL TEKNOLOGI"></label>
+    <div class="two"><label>Judul peta<input type="text" id="pMt" maxlength="60" placeholder="PETA RENCANA KERJA"></label><label>Subjudul<input type="text" id="pMs" maxlength="60" placeholder="SURVEI FOTO UDARA"></label></div>
+    <label>Logo di peta<select id="pLogoMode"><option value="def">Logo Altimetri (bawaan)</option><option value="own">Logo sendiri (unggah PNG/JPG)</option><option value="none">Tanpa logo, tampilkan nama perusahaan</option></select></label>
+    <label id="pLogoWrap" hidden>File logo<input type="file" id="pLogo" accept="image/png,image/jpeg"></label>
+    <div class="lgprev" id="pLogoPrev"></div>
+  </fieldset>
   <p class="derr" id="pErr" hidden></p>
   <div class="acts2"><button type="button" class="btn dng" id="pDel" hidden>Hapus project</button><span class="sp"></span><button type="button" class="btn" data-close>Batal</button><button class="btn pri" type="submit" id="pSave">Simpan</button></div>
 </form></dialog>
@@ -627,10 +640,24 @@ function openLogin(){$('#lErr').hidden=true;$('#lPass').value='';$('#dLogin').sh
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;$('#lErr').hidden=true;
   try{const r=await api('auth',{method:'POST',body:{username:$('#lUser').value,password:$('#lPass').value}});me={...me,...r};$('#dLogin').close();applyAdmin();toast('Masuk sebagai '+r.user)}
   catch(x){$('#lErr').textContent=x.message;$('#lErr').hidden=false}finally{b.disabled=false}});
-let kmlGeo=null,editing=null;
+let kmlGeo=null,editing=null,logoNew,logoCur='';
+const DEF_ORG='ALTIMETRI SPASIAL TEKNOLOGI',DEF_TITLE='PETA RENCANA KERJA',DEF_SUB='SURVEI FOTO UDARA';
+const logoCache={};async function getLogo(id){if(id in logoCache)return logoCache[id];try{logoCache[id]=(await api('project?id='+encodeURIComponent(id)+'&logo=1')).logo||''}catch(e){return ''}return logoCache[id]}
+function drawLogoPrev(){const m=$('#pLogoMode').value,u=logoNew!==undefined?logoNew:logoCur;$('#pLogoWrap').hidden=m!=='own';
+  $('#pLogoPrev').innerHTML=m==='def'?'<img src="assets/altimetri-logo.png" alt="Logo Altimetri">':m==='none'?`<b>${esc($('#pOrg').value.trim()||DEF_ORG)}</b>`:u?`<img src="${u}" alt="Logo">`:'Belum ada logo, pilih file PNG/JPG (latar transparan lebih bagus)'}
+$('#pLogoMode').addEventListener('change',drawLogoPrev);$('#pOrg').addEventListener('input',()=>{if($('#pLogoMode').value==='none')drawLogoPrev()});
+$('#pLogo').addEventListener('change',async e=>{const f=e.target.files[0];$('#pErr').hidden=true;if(!f)return;
+  try{if(!/^image\/(png|jpeg)$/.test(f.type))throw new Error('Logo harus PNG atau JPG');const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();URL.revokeObjectURL(u);
+    const k=Math.min(1,1200/im.naturalWidth,360/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
+    const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);let d=c.toDataURL('image/png');
+    if(d.length>380000){const c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const x2=c2.getContext('2d');x2.fillStyle='#fff';x2.fillRect(0,0,c.width,c.height);x2.drawImage(c,0,0);d=c2.toDataURL('image/jpeg',.88)}
+    if(d.length>380000)throw new Error('Logo terlalu besar, coba gambar yang lebih kecil');logoNew=d;drawLogoPrev()}
+  catch(x){e.target.value='';$('#pErr').textContent=x.message||'Gambar logo tidak bisa dibaca';$('#pErr').hidden=false}});
 function openProject(p){editing=p||null;kmlGeo=null;$('#pErr').hidden=true;$('#fProj').reset();
   $('#pTitle').textContent=p?'Ubah project':'Project baru';$('#pKmlLbl').textContent=p?'Ganti KML (opsional)':'File KML';$('#pKml').required=!p;$('#pDel').hidden=!p;
   if(p){$('#pName').value=p.name;$('#pClient').value=p.client||'';$('#pNote').value=p.note||''}
+  const br=p&&p.brand||{};$('#pOrg').value=br.org||'';$('#pMt').value=br.title||'';$('#pMs').value=br.sub||'';$('#pLogoMode').value=br.mode||'def';logoNew=undefined;logoCur='';
+  if(p&&br.logo)getLogo(p.id).then(u=>{if(editing&&editing.id===p.id){logoCur=u;drawLogoPrev()}});drawLogoPrev();
   $('#pKmlSum').innerHTML='Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).';
   $('#dProj').showModal();$('#pName').focus()}
 $('#pKml').addEventListener('change',async e=>{const f=e.target.files[0];kmlGeo=null;$('#pErr').hidden=true;if(!f)return;
@@ -642,8 +669,10 @@ $('#pKml').addEventListener('change',async e=>{const f=e.target.files[0];kmlGeo=
   catch(x){$('#pErr').textContent=x.message;$('#pErr').hidden=false}});
 $('#fProj').addEventListener('submit',async e=>{e.preventDefault();const b=$('#pSave');$('#pErr').hidden=true;
   if(!editing&&!kmlGeo){$('#pErr').textContent='Pilih file KML yang valid';$('#pErr').hidden=false;return}
-  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value};if(kmlGeo)body.geo=kmlGeo;
-  try{let r;if(editing){r=await api('projects?id='+encodeURIComponent(editing.id),{method:'PUT',body});$('#dProj').close();toast('Project diperbarui');await loadProject(r.project.id,!kmlGeo);loadList()}
+  const mode=$('#pLogoMode').value;if(mode==='own'&&!(logoNew!==undefined?logoNew:logoCur)){$('#pErr').textContent='Pilih file logo, atau ganti pilihan logo';$('#pErr').hidden=false;return}
+  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,mode}};if(kmlGeo)body.geo=kmlGeo;
+  if(mode==='own'&&logoNew!==undefined)body.logo=logoNew;else if(mode!=='own'&&(logoCur||logoNew))body.logo='';
+  try{let r;if(editing){r=await api('projects?id='+encodeURIComponent(editing.id),{method:'PUT',body});delete logoCache[editing.id];$('#dProj').close();toast('Project diperbarui');await loadProject(r.project.id,!kmlGeo);loadList()}
     else{r=await api('projects',{method:'POST',body});$('#dProj').close();toast('Project dibuat');await loadList();location.hash='#/p/'+r.project.id}}
   catch(x){$('#pErr').textContent=x.message;$('#pErr').hidden=false}finally{b.disabled=false}});
 $('#pDel').addEventListener('click',async()=>{if(!editing)return;const n=prompt(`Hapus project "${editing.name}" beserta semua jadwalnya? Ketik HAPUS untuk konfirmasi.`);if(n!=='HAPUS')return;
@@ -795,11 +824,15 @@ async function buildSheet(){
   const target=MW*.2*mpp,mag=10**Math.floor(Math.log10(target)),nice=[1,2,2.5,5,10].map(k=>k*mag).filter(v=>v<=target).pop()||mag,sbw=nice/mpp;
   m+=`<g transform="translate(${MX+40},${MY+MH-80})"><rect x="-20" y="-58" width="${sbw+80}" height="104" rx="12" fill="#ffffff" fill-opacity=".9"/>${[0,1,2,3].map(i=>`<rect x="${i*sbw/4}" y="0" width="${sbw/4}" height="16" fill="${i%2?'#ffffff':'#101a3f'}" stroke="#101a3f" stroke-width="2"/>`).join('')}<text x="0" y="-14" font-size="24" text-anchor="middle" fill="#101a3f">0</text><text x="${sbw/2}" y="-14" font-size="24" text-anchor="middle" fill="#101a3f">${fmtLen(nice/2)}</text><text x="${sbw}" y="-14" font-size="24" text-anchor="middle" fill="#101a3f">${fmtLen(nice)}</text></g>`;
   // ---- panel
-  const lg=await logoUri();let y=MY,r='';const box=(h,body)=>{const o=`<rect x="${PX}" y="${y}" width="${PW}" height="${h}" fill="#ffffff" stroke="#101a3f" stroke-width="3"/>`+body;y+=h;return o};
-  r+=box(190,lg?`<image href="${lg}" x="${PX+(PW-640)/2}" y="${y+24}" width="640" height="142"/>`:`<text x="${PX+PW/2}" y="${y+110}" font-size="56" font-weight="700" text-anchor="middle" fill="#1d2b71">ALTIMETRI</text>`);
+  const br=P.project.brand||{},org=(br.org||'').trim()||DEF_ORG,mode=br.mode||'def';
+  const lg=mode==='none'?'':mode==='own'&&br.logo?(await getLogo(P.project.id))||await logoUri():await logoUri();let y=MY,r='';const box=(h,body)=>{const o=`<rect x="${PX}" y="${y}" width="${PW}" height="${h}" fill="#ffffff" stroke="#101a3f" stroke-width="3"/>`+body;y+=h;return o};
+  const ol=wrapT(org,26).slice(0,2);
+  r+=box(190,lg?`<image href="${lg}" x="${PX+30}" y="${y+22}" width="${PW-60}" height="146" preserveAspectRatio="xMidYMid meet"/>`:ol.map((x,i)=>`<text x="${PX+PW/2}" y="${y+(ol.length>1?84:112)+i*62}" font-size="${ol.length>1?50:56}" font-weight="700" text-anchor="middle" fill="#1d2b71">${esc(x.trim())}</text>`).join(''));
   const tl=[...wrapT(P.project.name,34)],cl=P.project.client?wrapT(P.project.client,46):[];
-  let tb=`<rect x="${PX}" y="${y}" width="${PW}" height="12" fill="#2a9d8f"/><text x="${PX+PW/2}" y="${y+78}" font-size="46" font-weight="700" text-anchor="middle" fill="#1d2b71" letter-spacing="2">PETA RENCANA KERJA</text><text x="${PX+PW/2}" y="${y+124}" font-size="30" font-weight="700" text-anchor="middle" fill="#1d2b71" letter-spacing="4">SURVEI FOTO UDARA</text>`;
-  let ty=y+180;tl.forEach(x=>{tb+=`<text x="${PX+PW/2}" y="${ty}" font-size="32" font-weight="700" text-anchor="middle" fill="#101a3f">${esc(x.trim())}</text>`;ty+=40});
+  const mt=wrapT((br.title||'').trim()||DEF_TITLE,30).slice(0,2),ms=(br.sub||'').trim()||DEF_SUB;
+  let tb=`<rect x="${PX}" y="${y}" width="${PW}" height="12" fill="#2a9d8f"/>`,ty=y+78;
+  mt.forEach(x=>{tb+=`<text x="${PX+PW/2}" y="${ty}" font-size="46" font-weight="700" text-anchor="middle" fill="#1d2b71" letter-spacing="2">${esc(x.trim())}</text>`;ty+=54});
+  tb+=`<text x="${PX+PW/2}" y="${ty-8}" font-size="${ms.length>40?24:30}" font-weight="700" text-anchor="middle" fill="#1d2b71" letter-spacing="${ms.length>40?2:4}">${esc(ms)}</text>`;ty+=48;tl.forEach(x=>{tb+=`<text x="${PX+PW/2}" y="${ty}" font-size="32" font-weight="700" text-anchor="middle" fill="#101a3f">${esc(x.trim())}</text>`;ty+=40});
   cl.forEach(x=>{tb+=`<text x="${PX+PW/2}" y="${ty}" font-size="24" text-anchor="middle" fill="#5a6585">${esc(x.trim())}</text>`;ty+=32});ty+=18;
   tb+=`<rect x="${PX+40}" y="${ty-36}" width="${PW-80}" height="58" rx="29" fill="#2a9d8f"/><text x="${PX+PW/2}" y="${ty+4}" font-size="30" font-weight="700" text-anchor="middle" fill="#ffffff">${esc(fmtLong(d))}</text>`;ty+=56;
   r+=box(ty-y,tb);
@@ -827,28 +860,59 @@ async function buildSheet(){
   if(cut)crew+=`<text x="${PX+30}" y="${y+avail-14}" font-size="20" fill="#dc2626">Sebagian daftar tidak muat, lihat CSV jadwal</text>`;
   r+=box(avail,crew);
   // info block
-  const inf=[['Sistem koordinat','Geografis WGS 84 (EPSG:4326)'],['Skala cetak','± 1 : '+Math.round(scaleN).toLocaleString('id-ID')+' (A3)'],['Basemap',base?T.a:'tidak tersedia, peta vektor saja'],['Sumber data','KML project, Track Survei'],['Dicetak',new Date().toLocaleString('id-ID')]];
+  const inf=[['Sistem koordinat','WGS 84 / Pseudo-Mercator (EPSG:3857), grid geografis WGS 84'],['Skala cetak','± 1 : '+Math.round(scaleN).toLocaleString('id-ID')+' (A3)'],['Basemap',base?T.a:'tidak tersedia, peta vektor saja'],['Sumber data','KML project, Track Survei'],['Dicetak',new Date().toLocaleString('id-ID')]];
   let iy=y+42,ib='';inf.forEach(([k,v])=>{ib+=`<text x="${PX+30}" y="${iy}" font-size="20" font-weight="700" fill="#5a6585">${k}</text>`;wrapT(v,48).forEach((x,j)=>{ib+=`<text x="${PX+250}" y="${iy+j*26}" font-size="20" fill="#101a3f">${esc(x.trim())}</text>`});iy+=Math.max(1,wrapT(v,48).length)*26+10});
-  ib+=`<rect x="${PX}" y="${y+infoH-44}" width="${PW}" height="44" fill="#1d2b71"/><text x="${PX+PW/2}" y="${y+infoH-14}" font-size="20" font-weight="700" text-anchor="middle" fill="#ffffff" letter-spacing="2">ALTIMETRI SPASIAL TEKNOLOGI</text>`;
+  ib+=`<rect x="${PX}" y="${y+infoH-44}" width="${PW}" height="44" fill="#1d2b71"/><text x="${PX+PW/2}" y="${y+infoH-14}" font-size="20" font-weight="700" text-anchor="middle" fill="#ffffff" letter-spacing="${org.length>40?0:2}">${esc(org)}</text>`;
   r+=box(infoH,ib);
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Arial, Helvetica, sans-serif"><rect width="${W}" height="${H}" fill="#ffffff"/><rect x="40" y="40" width="${W-80}" height="${H-80}" fill="none" stroke="#101a3f" stroke-width="6"/>${m}${r}</svg>`;
-  return{svg,W,H,base:!!base,okN,allN}}
+  return{svg,W,H,base:!!base,okN,allN,frame:{MX,MY,MW,MH},bounds:{w:lonL,e:lonR,n:latT,s:latB},scaleN,org,title:mt.join(' ').trim()}}
 let exporting=false;
-async function png(){if(exporting)return;exporting=true;const b=$('[data-act=png]');b.disabled=true;const old=b.textContent;b.textContent='Membuat peta…';
-  try{if(!tasksOn(sel.date).length)toast('Tanggal ini belum ada tugas, peta tetap dibuat');
-    const sh=await buildSheet();const url=URL.createObjectURL(new Blob([sh.svg],{type:'image/svg+xml'}));let blob=null;
-    try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=sh.W;c.height=sh.H;c.getContext('2d').drawImage(img,0,0);blob=await new Promise(res=>c.toBlob(res,sh.base?'image/jpeg':'image/png',.92))}catch(e){blob=null}finally{URL.revokeObjectURL(url)}
-    const fn=`peta-kerja-${slug(P.project.name)}-${sel.date}`;
-    if(blob)save(fn+(sh.base?'.jpg':'.png'),blob);else save(fn+'.svg',sh.svg);
-    if(!sh.base)setTimeout(()=>toast('Basemap tidak bisa dimuat, peta dibuat tanpa basemap'),1600)}
+async function renderSheet(){const sh=await buildSheet();const url=URL.createObjectURL(new Blob([sh.svg],{type:'image/svg+xml'}));
+  try{const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=sh.W;c.height=sh.H;c.getContext('2d').drawImage(img,0,0);sh.canvas=c}catch(e){sh.canvas=null}finally{URL.revokeObjectURL(url)}
+  return sh}
+async function runExport(act,label,fn){if(exporting)return;exporting=true;const b=$(`[data-act=${act}]`);b.disabled=true;const old=b.textContent;b.textContent=label;
+  try{if(!tasksOn(sel.date).length)toast('Tanggal ini belum ada tugas, peta tetap dibuat');await fn()}
   catch(e){console.error(e);toast('Gagal membuat peta: '+(e.message||e))}
   finally{exporting=false;b.disabled=false;b.textContent=old}}
+const sheetName=()=>`peta-kerja-${slug(P.project.name)}-${sel.date}`;
+function png(){return runExport('png','Membuat peta…',async()=>{const sh=await renderSheet();
+  const blob=sh.canvas&&await new Promise(res=>sh.canvas.toBlob(res,sh.base?'image/jpeg':'image/png',.92));
+  if(blob)save(sheetName()+(sh.base?'.jpg':'.png'),blob);else save(sheetName()+'.svg',sh.svg);
+  if(!sh.base)setTimeout(()=>toast('Basemap tidak bisa dimuat, peta dibuat tanpa basemap'),1600)})}
+function geopdf(){return runExport('geopdf','Membuat GeoPDF…',async()=>{const sh=await renderSheet();if(!sh.canvas)throw new Error('peta tidak bisa digambar');
+  const jpg=new Uint8Array(await (await new Promise(res=>sh.canvas.toBlob(res,'image/jpeg',.9))).arrayBuffer());
+  save(sheetName()+'.pdf',new Blob([geoPdf(jpg,sh)],{type:'application/pdf'}));
+  setTimeout(()=>toast(sh.base?'GeoPDF siap, buka di Avenza Maps, QGIS, atau Acrobat':'GeoPDF dibuat tanpa basemap (tile gagal dimuat)'),1600)})}
+/* Geospatial PDF (ISO 32000 /VP + /Measure /GEO): page = A3 landscape, the map frame is georeferenced
+   in WGS 84 / Pseudo-Mercator, the same projection the sheet is drawn in, so the page-to-map relation is linear. */
+const WKT3857='PROJCS["WGS 84 / Pseudo-Mercator",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]],PROJECTION["Mercator_1SP"],PARAMETER["central_meridian",0],PARAMETER["scale_factor",1],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],EXTENSION["PROJ4","+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m +nadgrids=@null +wktext +no_defs"],AUTHORITY["EPSG","3857"]]';
+function geoPdf(jpg,sh){const enc=new TextEncoder(),parts=[],off=[];let len=0;
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,body,stream)=>{off[n]=len;push(`${n} 0 obj\n${body}\n`);if(stream){push('stream\n');push(stream);push('\nendstream\n')}push('endobj\n')};
+  const pstr=t=>{let h='FEFF';for(const c of String(t))for(const u of(c.codePointAt(0)>0xffff?[c.charCodeAt(0),c.charCodeAt(1)]:[c.charCodeAt(0)]))h+=u.toString(16).padStart(4,'0').toUpperCase();return '<'+h+'>'};
+  const f=v=>(+v).toFixed(4).replace(/\.?0+$/,''),g=v=>(+v).toFixed(9);
+  const Wp=1190.551,Hp=Wp*sh.H/sh.W,k=Wp/sh.W,{MX,MY,MW,MH}=sh.frame,B=sh.bounds;
+  const x0=MX*k,x1=(MX+MW)*k,y0=(sh.H-MY-MH)*k,y1=(sh.H-MY)*k;
+  const content=`q ${f(Wp)} 0 0 ${f(Hp)} 0 0 cm /Im0 Do Q`;
+  push('%PDF-1.7\n');push(new Uint8Array([37,226,227,207,211,10]));
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(Wp)} ${f(Hp)}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R /VP [<< /Type /Viewport /BBox [${f(x0)} ${f(y0)} ${f(x1)} ${f(y1)}] /Name ${pstr('Peta')} /Measure 6 0 R >>] >>`);
+  obj(4,`<< /Type /XObject /Subtype /Image /Width ${sh.W} /Height ${sh.H} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
+  obj(5,`<< /Length ${enc.encode(content).length} >>`,content);
+  obj(6,`<< /Type /Measure /Subtype /GEO /Bounds [0 0 0 1 1 1 1 0] /LPTS [0 0 0 1 1 1 1 0] /GPTS [${[[B.s,B.w],[B.n,B.w],[B.n,B.e],[B.s,B.e]].map(q=>q.map(g).join(' ')).join(' ')}] /GCS 7 0 R /PDU [/M /SQM /DEG] >>`);
+  obj(7,`<< /Type /PROJCS /EPSG 3857 /WKT (${WKT3857}) >>`);
+  const now=new Date(),dt='D:'+now.toISOString().replace(/[-:T]/g,'').slice(0,14)+'Z';
+  obj(8,`<< /Title ${pstr((sh.title||DEF_TITLE)+' · '+P.project.name+' · '+fmtLong(sel.date))} /Author ${pstr(sh.org)} /Subject ${pstr('Peta kerja survei, skala ± 1:'+Math.round(sh.scaleN)+' (A3), EPSG:3857')} /Creator ${pstr('Track Survei')} /Producer ${pstr('Track Survei GeoPDF')} /CreationDate (${dt}) >>`);
+  const xref=len;push(`xref\n0 9\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));
+  push(`trailer\n<< /Size 9 /Root 1 0 R /Info 8 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out=new Uint8Array(len);let p=0;for(const b of parts){out.set(b,p);p+=b.length}return out}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
   switch(a){case'person':sel.person=v;render();break;case'type':sel.type=v;savePref();render();break;case'tgt':toggle(v);break;case'st':setSt(id,v);break;case'del':del(id);break;case'resch':resch(id);break;
   case'date':setDate(v);break;case'prev':setDate(addDays(sel.date,-1));break;case'next':setDate(addDays(sel.date,1));break;case'tomorrow':setDate(addDays(today(),1));break;case'flt':sel.filter=v;renderTrack();break;
-  case'copy':copyText();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;
+  case'copy':copyText();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'geopdf':geopdf();break;
   case'refresh':P?loadProject(P.project.id,true):loadList();break;case'login':openLogin();break;
   case'logout':(async()=>{if(saving||nPending()){await flush();if(nPending()&&!confirm('Ada perubahan yang belum tersimpan. Tetap keluar?'))return}try{await api('auth',{method:'DELETE'})}catch(x){}me={...me,admin:false,user:null};pending={};applyAdmin();toast('Keluar dari mode admin')})();break;
   case'newProject':openProject();break;case'editPts':if(P&&!PE)startEdit();break;case'editProject':if(P)openProject(P.project);break;case'team':if(P)openTeam();break}});

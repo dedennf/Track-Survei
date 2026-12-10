@@ -1,4 +1,4 @@
-import { handler, HttpError, store, requireAdmin, cleanGeo, cleanTeam, cleanMeta, newId, TYPES } from './_lib.js';
+import { handler, HttpError, store, requireAdmin, cleanGeo, cleanTeam, cleanMeta, cleanBrand, cleanLogo, newId, TYPES } from './_lib.js';
 
 function summary(p, geo, tasks) {
   const tg = { pasang: geo.ptsN, ukur: geo.ptsN, terbang: geo.gridN };
@@ -27,9 +27,12 @@ export default handler({
     const meta = cleanMeta(req.body), geo = cleanGeo(req.body.geo);
     const team = cleanTeam(req.body.team?.length ? req.body.team : [{ name: 'Personel 1' }, { name: 'Personel 2' }, { name: 'Personel 3' }]);
     const id = newId(meta.name), now = Date.now();
-    const p = { id, ...meta, team, counts: { ptsN: geo.pts.filter(x => x.k !== 'CORS').length, gridN: geo.grids.length, cp: geo.pts.filter(x => x.k === 'CP').length, bm: geo.pts.filter(x => x.k === 'BM').length, cors: geo.pts.filter(x => x.k === 'CORS').map(x => x.id) }, created: now, updated: now, by };
+    const brand = cleanBrand(req.body.brand), logo = 'logo' in req.body ? cleanLogo(req.body.logo) : '';
+    brand.logo = !!logo;
+    const p = { id, ...meta, brand, team, counts: { ptsN: geo.pts.filter(x => x.k !== 'CORS').length, gridN: geo.grids.length, cp: geo.pts.filter(x => x.k === 'CP').length, bm: geo.pts.filter(x => x.k === 'BM').length, cors: geo.pts.filter(x => x.k === 'CORS').map(x => x.id) }, created: now, updated: now, by };
     await store.saveProject(p);
     await store.saveGeo(id, geo);
+    if (logo) await store.saveLogo(id, logo);
     return { project: p };
   },
   // Update name/team/(optionally) geometry (admin).
@@ -40,11 +43,15 @@ export default handler({
     if (!p) throw new HttpError(404, 'Project tidak ditemukan');
     const b = req.body;let geo = null;
     if ('name' in b) Object.assign(p, cleanMeta({ ...p, ...b }));
+    let logo = null;
+    if ('brand' in b) p.brand = { ...cleanBrand(b.brand), logo: !!p.brand?.logo };
+    if ('logo' in b) { logo = cleanLogo(b.logo); p.brand = { ...cleanBrand(p.brand), logo: !!logo }; }
     if ('team' in b) { p.team = cleanTeam(b.team); if (!p.team.length) throw new HttpError(400, 'Tim minimal satu orang'); }
     if (b.geo) { geo = cleanGeo(b.geo); p.counts = { ptsN: geo.pts.filter(x => x.k !== 'CORS').length, gridN: geo.grids.length, cp: geo.pts.filter(x => x.k === 'CP').length, bm: geo.pts.filter(x => x.k === 'BM').length, cors: geo.pts.filter(x => x.k === 'CORS').map(x => x.id) }; }
     p.updated = Date.now(); p.by = by;
     await store.saveProject(p);
     if (geo) await store.saveGeo(id, geo);
+    if (logo !== null) await store.saveLogo(id, logo);
     return { project: p };
   },
   DELETE: async req => {

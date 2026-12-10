@@ -61,3 +61,8 @@ Dikerjakan:
 - Peta selalu menampilkan semua progres: grid diwarnai status terbang, titik pakai ikon dua belahan (kiri pasang, kanan ukur), cincin warna personel bila ada tugas di tanggal terpilih. Klik grid = jadwal terbang, klik titik = jenis yang dipilih (pasang/ukur).
 - `buildSheet()` di index.html: lembar A3 landscape, tile basemap aktif (Esri Imagery/Topo/OSM) dijahit di canvas lalu digabung dengan overlay SVG. Batas 360 tile, 8 unduhan paralel. Fallback PNG tanpa basemap kalau tile gagal (CORS).
 - Diuji dengan tile tiruan. Tile Esri/OSM asli belum bisa diuji dari container, cek di situs langsung.
+
+## v2.3 (branding peta + GeoPDF)
+- Branding per project di `project.brand = {org,title,sub,mode:'def'|'own'|'none',logo:bool}`. Logo data URI di `tsv:logo:<id>` (maks ±300 KB, divalidasi `cleanLogo`), diambil lewat `GET /api/project?id=..&logo=1`.
+- `geoPdf()` di index.html menulis PDF 1.7 satu halaman: gambar JPEG lembar A3 (DCTDecode) + viewport bergeoreferensi pada frame peta (GPTS 4 sudut, LPTS, GCS PROJCS EPSG:3857 + WKT).
+- Diuji dengan GDAL 3.8: driver terbaca "PDF/Geospatial PDF", CRS EPSG:3857, posisi CP01 dan BM03 dari koordinat KML jatuh tepat di simbolnya. Belum diuji langsung di Avenza Maps.

@@ -113,6 +113,19 @@ export function cleanMeta(b) {
   if (!name) throw new HttpError(400, 'Nama project wajib diisi');
   return { name, client: str(b.client, 120), note: str(b.note, 400) };
 }
+// Map sheet branding (per project). Empty fields fall back to the Altimetri defaults in the client.
+export function cleanBrand(b) {
+  b = b && typeof b === 'object' ? b : {};
+  return { org: str(b.org, 80), title: str(b.title, 60), sub: str(b.sub, 60), mode: ['def', 'own', 'none'].includes(b.mode) ? b.mode : 'def' };
+}
+// Logo: '' removes it, otherwise a small PNG/JPEG data URI.
+export function cleanLogo(v) {
+  if (v === '' || v === null) return '';
+  const s = String(v);
+  if (!/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(s)) throw new HttpError(400, 'Logo harus berupa gambar PNG atau JPG');
+  if (s.length > 400000) throw new HttpError(400, 'Logo terlalu besar (maks. sekitar 300 KB)');
+  return s;
+}
 export function cleanTask(v, targets) {
   if (!v || typeof v !== 'object') return null;
   const t = { date: str(v.date, 10), type: str(v.type, 10), target: tid(v.target), person: str(v.person, 12), status: str(v.status, 10), note: str(v.note, 300), ts: Date.now() };
