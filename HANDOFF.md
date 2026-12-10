@@ -30,28 +30,12 @@ Aplikasi perencanaan pengukuran untuk survei foto udara (AOI PT. Agri Eastborneo
 - Pengguna sudah diberi tahu dan menerima bahwa repo/Pages publik berarti koordinat dan nama personel bisa dilihat publik.
 - Di laptop pengguna **belum ada git maupun GitHub CLI**.
 
-## Status draf versi GitHub: `gh-template-WIP.html` (BELUM JALAN)
-Sudah dikerjakan:
-- Meta claude:search diganti meta description; `<body class="viewer">`.
-- CSS: `.viewer .adm{display:none}`, `body:not(.viewer) .vw{display:none}`, gaya form admin dan status.
-- Header: tombol Muat ulang (`data-act="refresh"`), Keluar admin (`data-act="logout"`), form `#admForm` (`#cOwner #cRepo #cBranch #cToken #cRemember #admErr`).
-- Panel rencana: `#planTitle`, `#typeLbl`; elemen khusus admin diberi kelas `adm`. Tombol unduh tidak lagi disembunyikan.
-- Footer `#srcInfo`.
-- `let mode='wait',db=null,dl=null;` sudah diganti `let admin=false,loaded=false;`. **Akibatnya script sekarang rusak** sampai langkah di bawah selesai.
+## Status versi GitHub: SELESAI (langkah 1–6), sudah di-push
+- `gh-template-WIP.html` sudah lengkap: lapisan GitHub (viewer via Pages + fallback contents API, admin via token, simpan PUT dengan debounce 2,5 dtk, penanganan konflik 409/422, polling 60 dtk admin / 2 mnt viewer, peringatan beforeunload), mode pantau tanpa tombol aksi, unduhan via Blob.
+- `index.html`, `data/tasks.json`, `.nojekyll`, `README.md` sudah dibuat.
+- Diuji di Chromium dengan GitHub API tiruan: viewer, token salah, login, simpan, konflik, catatan, unduh CSV/PNG, reload sesi, logout. Tanpa error JS.
 
-## Pekerjaan berikutnya (di `gh-template-WIP.html`)
-1. Ganti blok `setMode … putNames` dengan lapisan GitHub:
-   - Konfigurasi otomatis dari URL: di `*.github.io`, owner = subdomain dan repo = segmen path pertama. Branch `main`, path `data/tasks.json`.
-   - **Viewer**: `fetch('data/tasks.json?t='+Date.now(),{cache:'no-store'})`, muat ulang otomatis tiap 2 menit. Bila gagal (misalnya file://), fallback ke `api.github.com/repos/{o}/{r}/contents/{path}?ref={b}` dengan Accept `application/vnd.github.raw+json`.
-   - **Admin**: verifikasi token lewat `GET /repos/{o}/{r}` dan cek `permissions.push`. Baca via contents API (base64 dan `sha`). Simpan dengan `PUT` contents dengan debounce ±2,5 dtk, map `dirty` (id → task/null) dan flag `namesDirty`. Bila 409/422, ambil ulang lalu terapkan ulang `dirty`, coba lagi. Pesan commit ringkas, misalnya "Rencana survei: N perubahan". Peringatan `beforeunload` bila masih ada perubahan belum tersimpan. Polling 60 dtk bila tidak sedang menyimpan.
-   - Encode/decode UTF-8 base64: `btoa(unescape(encodeURIComponent(s)))` / `decodeURIComponent(escape(atob(b)))`.
-2. `toggle/put/del/setSt/resch/putNames`: hanya jalan bila `admin`.
-3. Mode viewer:
-   - `#planTitle` = "Lapisan peta" dan `#typeLbl` = "Tampilkan". Hint berisi info mode pantau.
-   - `rowDay` menampilkan badge status dan teks catatan, tanpa tombol atau input.
-   - Kolom Aksi di tabel lacak hanya untuk admin.
-   - Teks `#mlayer` disesuaikan.
-4. `save()` diganti unduhan biasa via `<a download>` + Blob URL (bukan `claude.use("downloads")`). Hapus kasus `'local'` di event handler, tambahkan `refresh` dan `logout`. Ganti blok boot `(async()=>{const C=window.claude…})()`.
-5. Bangun `index.html`: ganti `__DATA__` dengan isi `data-kml.json`.
-6. Buat file repo: `index.html`, `data/tasks.json` (`{"version":1,"names":["Personel 1","Personel 2","Personel 3"],"tasks":[]}`), `.nojekyll`, `README.md` (cara buat token fine-grained, aktifkan Pages: Settings → Pages → Deploy from branch main / root, cara masuk admin).
-7. Uji lokal: mode viewer, admin (bila ada token uji), unduhan, tanpa error konsol. Lalu push ke repo dan aktifkan Pages.
+## Pekerjaan berikutnya
+1. Merge branch kerja ke `main` (atau pilih branch itu sebagai sumber Pages).
+2. Aktifkan Pages: Settings → Pages → Deploy from branch `main` / root.
+3. Pengguna membuat token fine-grained dan uji masuk admin di https://dedennf.github.io/Track-Survei/.

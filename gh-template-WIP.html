@@ -37,7 +37,7 @@ h1{font-size:clamp(28px,4vw,42px);font-weight:700;text-wrap:balance}
 .conn i{width:9px;height:9px;border-radius:50%;background:#f0b400;flex:none}
 .conn.db i{background:#3ccf82}.conn.local i{background:#9aa5c4}
 .conn button{min-height:36px;border-radius:8px;border:1px solid #fff;background:none;color:#fff;padding:0 10px}
-.conn.admin i{background:#3ccf82}.conn.dirty i{background:#f0b400}.conn.err i{background:#ff6b5e}
+.conn.admin i,.conn.ok i{background:#3ccf82}.conn.dirty i{background:#f0b400}.conn.err i{background:#ff6b5e}
 .viewer .adm{display:none!important}
 body:not(.viewer) .vw{display:none!important}
 .admbox{margin-top:10px}
@@ -274,7 +274,7 @@ const TORD=['pasang','ukur','terbang'];
 const ST={rencana:'Menunggu',selesai:'Terlaksana',tidak:'Tidak terlaksana'};
 const PCOL=['var(--p0)','var(--p1)','var(--p2)'];
 const PHEX=['#e0115f','#1f5fd1','#b96b00'];
-const LK='survei-kaltim-v1',PK='survei-kaltim-pref';
+const PK='survei-kaltim-pref';
 const LAT0=0.2*Math.PI/180,KX=111320*Math.cos(LAT0),KY=110574,LON0=116.8,LATR=0.26;
 const pr=c=>[(c[0]-LON0)*KX,(LATR-c[1])*KY];
 const PTS=D.pts.filter(p=>p.k==='CP'||p.k==='BM').map(p=>({...p,m:pr([p.x,p.y])}));
@@ -314,24 +314,80 @@ const cmpTask=(a,b)=>TORD.indexOf(a.type)-TORD.indexOf(b.type)||nat(a.target,b.t
 const initials=n=>n.trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
 const installed=id=>(IX['pasang|'+id]||[]).some(t=>t.status==='selesai');
 
-function setMode(m,msg){mode=m;const c=$('#conn');c.className='conn '+m;c.querySelector('span').textContent=msg||{db:'Tersimpan bersama: semua anggota tim melihat data yang sama',wait:'Menghubungkan penyimpanan…',local:'Mode lokal'}[m]}
-function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({tasks:Object.values(tasks),names}))}catch(e){}}
-function useLocal(msg){try{const v=JSON.parse(localStorage.getItem(LK)||'{}');tasks={};(v.tasks||[]).forEach(x=>{const t=clean(x);if(t)tasks[t.id]=t});if(Array.isArray(v.names))names=[0,1,2].map(i=>String(v.names[i]||'').slice(0,40)||'Personel '+(i+1))}catch(e){}
-  setMode('local',msg||'Mode lokal: data tersimpan di browser ini saja');renderTeam();render()}
-async function put(t){if(mode==='wait')return toast('Menunggu penyimpanan tersambung…');tasks[t.id]=t;render();
-  if(mode==='db'){try{await db.doc('tasks/'+t.id).set(t)}catch(e){toast('Gagal menyimpan: '+(e?.message||e?.code||'coba lagi'))}}else saveLocal()}
-async function del(id){if(mode==='wait')return;delete tasks[id];render();
-  if(mode==='db'){try{await db.doc('tasks/'+id).delete()}catch(e){toast('Gagal menghapus: '+(e?.message||e?.code||''))}}else saveLocal()}
-async function putNames(){if(mode==='db'){try{await db.doc('settings/team').set({names})}catch(e){toast('Gagal menyimpan nama')}}else if(mode==='local')saveLocal()}
+/* GitHub storage */
+const PATH='data/tasks.json',CK='survei-kaltim-admin',API='https://api.github.com';
+const autoCfg=()=>{const m=location.hostname.match(/^([^.]+)\.github\.io$/i);if(!m)return{owner:'',repo:'',branch:'main'};const seg=location.pathname.split('/').filter(Boolean)[0]||'';return{owner:m[1],repo:seg&&!/\.html?$/i.test(seg)?seg:m[1]+'.github.io',branch:'main'}};
+let cfg=autoCfg(),token='',sha=null,dirty={},namesDirty=false,namesRev=0,saving=false,saveT=0,pollT=0,lastLoad=null;
+const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
+const b64dec=b=>decodeURIComponent(escape(atob(b.replace(/\s/g,''))));
+const hm=d=>d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const nDirty=()=>Object.keys(dirty).length+(namesDirty?1:0);
+function setConn(cls,msg){const c=$('#conn');c.className='conn '+cls;c.querySelector('span').textContent=msg}
+function readCred(){for(const st of[localStorage,sessionStorage]){try{const v=JSON.parse(st.getItem(CK)||'null');if(v&&v.owner)return{...v,remember:st===localStorage}}catch(e){}}return null}
+function writeCred(remember){const v=JSON.stringify({...cfg,token});try{localStorage.removeItem(CK);sessionStorage.removeItem(CK);(remember?localStorage:sessionStorage).setItem(CK,v)}catch(e){}}
+function clearCred(){try{localStorage.removeItem(CK);sessionStorage.removeItem(CK);localStorage.setItem(CK+'-cfg',JSON.stringify(cfg))}catch(e){}}
+const cpath=()=>`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${PATH}`;
+const gh=(p,o={})=>fetch(API+p,{...o,cache:'no-store',headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(token?{Authorization:'Bearer '+token}:{}),...(o.headers||{})}});
+function applyData(v){const o={};(v&&Array.isArray(v.tasks)?v.tasks:[]).forEach(x=>{const t=clean(x);if(t)o[t.id]=t});
+  for(const[id,t]of Object.entries(dirty)){if(t)o[id]=t;else delete o[id]}
+  tasks=o;if(!namesDirty&&v&&Array.isArray(v.names))names=[0,1,2].map(i=>String(v.names[i]||'').trim().slice(0,40)||'Personel '+(i+1));
+  loaded=true;lastLoad=new Date();renderTeam();render()}
+function serialize(){const K=['id','date','type','target','person','status','note','ts'];const l=Object.values(tasks).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.person-b.person||cmpTask(a,b));
+  return '{\n"version":1,\n"updated":'+JSON.stringify(new Date().toISOString())+',\n"names":'+JSON.stringify(names)+',\n"tasks":['+(l.length?'\n'+l.map(t=>JSON.stringify(Object.fromEntries(K.map(k=>[k,t[k]])))).join(',\n')+'\n':'')+']\n}\n'}
+async function loadPublic(){
+  try{const r=await fetch(PATH+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);applyData(await r.json())}
+  catch(e){if(!cfg.owner||!cfg.repo){setConn('err','Gagal memuat '+PATH+'. Buka halaman ini lewat GitHub Pages.');return false}
+    try{const r=await gh(cpath()+'?ref='+encodeURIComponent(cfg.branch),{headers:{Accept:'application/vnd.github.raw+json'}});if(!r.ok)throw new Error('HTTP '+r.status);applyData(await r.json())}
+    catch(e2){setConn('err','Gagal memuat data rencana ('+(e2.message||e2)+'). Coba muat ulang.');return false}}
+  setConn('ok','Mode pantau (hanya lihat) · diperbarui '+hm(lastLoad));return true}
+async function loadAdmin(){const r=await gh(cpath()+'?ref='+encodeURIComponent(cfg.branch));
+  if(r.status===404){sha=null;applyData(null);return}
+  if(!r.ok)throw new Error('GitHub menjawab '+r.status+' saat membaca '+PATH);
+  const j=await r.json();sha=j.sha;let txt=j.content?b64dec(j.content):'';
+  if(!txt&&j.size){const q=await gh(cpath()+'?ref='+encodeURIComponent(cfg.branch),{headers:{Accept:'application/vnd.github.raw+json'}});txt=await q.text()}
+  applyData(txt.trim()?JSON.parse(txt):null)}
+function adminStatus(){if(saving)return setConn('dirty','Menyimpan ke GitHub…');const n=nDirty();
+  if(n)return setConn('dirty',n+' perubahan menunggu disimpan…');setConn('admin',`Admin · ${cfg.owner}/${cfg.repo} · tersimpan ${hm(lastLoad||new Date())}`)}
+function queue(ms=2500){adminStatus();clearTimeout(saveT);saveT=setTimeout(flush,ms)}
+async function flush(){if(!admin)return;if(saving)return queue(1000);const n=nDirty();if(!n)return adminStatus();
+  saving=true;adminStatus();const snap={...dirty},rev=namesRev;let err=null;
+  try{for(let i=0;;i++){const body={message:`Rencana survei: ${n} perubahan`,content:b64enc(serialize()),branch:cfg.branch};if(sha)body.sha=sha;
+      const r=await gh(cpath(),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(r.ok){const j=await r.json();sha=j.content&&j.content.sha;for(const id in snap)if(dirty[id]===snap[id])delete dirty[id];if(namesRev===rev)namesDirty=false;lastLoad=new Date();break}
+      if((r.status===409||r.status===422)&&i<3){await loadAdmin();continue}
+      if(r.status===401)throw new Error('token tidak valid atau kedaluwarsa');
+      if(r.status===403||r.status===404)throw new Error('token tidak punya izin menulis ke repo ini');
+      throw new Error('GitHub menjawab '+r.status)}}
+  catch(e){err=e}finally{saving=false}
+  if(err){setConn('err','Gagal menyimpan: '+(err.message||err)+'. Dicoba lagi otomatis.');toast('Gagal menyimpan ke GitHub');clearTimeout(saveT);saveT=setTimeout(flush,15000);return}
+  if(nDirty())queue();else adminStatus()}
+async function poll(){clearTimeout(pollT);
+  if(admin){if(!saving&&!nDirty()&&!document.hidden){try{await loadAdmin();adminStatus()}catch(e){}}pollT=setTimeout(poll,60000)}
+  else{if(!document.hidden)await loadPublic();pollT=setTimeout(poll,120000)}}
+async function login(c,remember){const prev={cfg,token};cfg={owner:c.owner.trim(),repo:c.repo.trim(),branch:c.branch.trim()||'main'};token=c.token.trim();
+  try{const r=await gh(`/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`);
+    if(r.status===401)throw new Error('Token tidak valid atau sudah kedaluwarsa.');
+    if(r.status===404||r.status===403)throw new Error('Repo tidak ditemukan, atau token tidak diberi akses ke repo ini.');
+    if(!r.ok)throw new Error('GitHub menjawab '+r.status+'.');
+    const j=await r.json();if(!j.permissions||!j.permissions.push)throw new Error('Akun ini tidak punya izin menulis ke repo tersebut.');
+    dirty={};namesDirty=false;await loadAdmin()}
+  catch(e){cfg=prev.cfg;token=prev.token;throw e}
+  admin=true;writeCred(remember);document.body.classList.remove('viewer');$('#admBox').open=false;$('#cToken').value='';adminStatus();render();poll()}
+async function logout(){if(saving||nDirty()){await flush();if(nDirty()&&!confirm('Ada perubahan yang belum tersimpan ke GitHub. Tetap keluar?'))return}
+  clearTimeout(saveT);admin=false;token='';sha=null;dirty={};namesDirty=false;clearCred();document.body.classList.add('viewer');setConn('','Memuat data…');render();poll();toast('Keluar dari mode admin')}
+function put(t){if(!admin)return;tasks[t.id]=t;dirty[t.id]=t;render();queue()}
+function del(id){if(!admin)return;delete tasks[id];dirty[id]=null;render();queue()}
+function putNames(){if(!admin)return;namesDirty=true;namesRev++;queue()}
+const viewOnly=()=>toast('Mode pantau: hanya admin yang bisa mengubah rencana');
 
-function toggle(id){if(mode==='wait')return toast('Menunggu penyimpanan tersambung…');
+function toggle(id){if(!admin)return viewOnly();if(!loaded)return toast('Data rencana belum termuat');
   const ty=sel.type,key=sel.date+'_'+ty+'_'+id,ex=tasks[key];
   if(ex){if(ex.person!==sel.person)return put({...ex,person:sel.person,ts:Date.now()});if(ex.status==='rencana')return del(key);return toast(id+' sudah dilaporkan; ubah statusnya di daftar jadwal')}
   const st=stateOf(ty,id);if(st.s==='selesai')return toast(`${id} sudah selesai ${TY[ty].toLowerCase()} (${fmtShort(st.t.date)})`);
   put({id:key,date:sel.date,type:ty,target:id,person:sel.person,status:'rencana',note:'',ts:Date.now()});
   if(ty==='ukur'&&!installed(id))toast(`Catatan: ${id} belum tercatat terpasang`)}
-function setSt(id,v){const t=tasks[id];if(t)put({...t,status:t.status===v?'rencana':v,ts:Date.now()})}
-function resch(id){const t=tasks[id];if(!t)return;const tm=addDays(today(),1);const d=sel.date>t.date?sel.date:(tm>t.date?tm:addDays(t.date,1));const nid=d+'_'+t.type+'_'+t.target;
+function setSt(id,v){if(!admin)return viewOnly();const t=tasks[id];if(t)put({...t,status:t.status===v?'rencana':v,ts:Date.now()})}
+function resch(id){if(!admin)return viewOnly();const t=tasks[id];if(!t)return;const tm=addDays(today(),1);const d=sel.date>t.date?sel.date:(tm>t.date?tm:addDays(t.date,1));const nid=d+'_'+t.type+'_'+t.target;
   if(tasks[nid])return toast(`${t.target} sudah ada di jadwal ${fmtShort(d)}`);put({...t,id:nid,date:d,status:'rencana',note:'',ts:Date.now()});toast(`${t.target} dijadwalkan ulang ke ${fmtLong(d)}`)}
 function setDate(d){if(!/^\d{4}-\d\d-\d\d$/.test(d))return;sel.date=d;$('#copyBox').hidden=true;render()}
 
@@ -350,7 +406,8 @@ function renderPlanner(){const l=tasksOn(sel.date);
   $('#people').innerHTML=[0,1,2].map(i=>`<button class="chip ${i===sel.person?'on':''}" data-act="person" data-v="${i}" style="--c:${PCOL[i]}" aria-pressed="${i===sel.person}"><b class="dot"></b>${esc(names[i])}<span>${l.filter(t=>t.person===i).length}</span></button>`).join('');
   $('#types').innerHTML=TORD.map(t=>`<button class="${t===sel.type?'on':''}" data-act="type" data-v="${t}" aria-pressed="${t===sel.type}">${TY[t]}</button>`).join('');
   const ty=sel.type,who=esc(names[sel.person]);
-  $('#hint').innerHTML=mode==='wait'?'Menunggu penyimpanan tersambung…':`Klik ${ty==='terbang'?'grid':'titik'} di peta atau di daftar untuk menugaskan <b>${who}</b> pada ${esc(fmtShort(sel.date))}. Klik lagi untuk membatalkan.`;
+  $('#planTitle').textContent=admin?'Susun rencana':'Lapisan peta';$('#typeLbl').textContent=admin?'Tugas':'Tampilkan';
+  $('#hint').innerHTML=!admin?'Mode pantau: rencana hanya bisa dilihat. Pilih lapisan untuk melihat status setiap titik atau grid di peta. Perubahan dilakukan oleh admin.':!loaded?'Memuat data rencana…':`Klik ${ty==='terbang'?'grid':'titik'} di peta atau di daftar untuk menugaskan <b>${who}</b> pada ${esc(fmtShort(sel.date))}. Klik lagi untuk membatalkan.`;
   const groups=ty==='terbang'?[['Grid terbang',TG.terbang]]:[['Titik kontrol (CP)',PTS.filter(p=>p.k==='CP').map(p=>p.id)],['Benchmark (BM)',PTS.filter(p=>p.k==='BM').map(p=>p.id)]];
   $('#targets').innerHTML=groups.map(([h,ids])=>`<div class="tgh">${h}</div><div class="tg">${ids.map(id=>{const st=stateOf(ty,id);let sub='&nbsp;',sty='',tip=id+': ';
     if(st.s==='hari'){sty=`style="--c:${PCOL[st.t.person]}"`;sub=esc(initials(names[st.t.person]));tip+='dijadwalkan untuk '+names[st.t.person]}
@@ -362,15 +419,15 @@ function renderPlanner(){const l=tasksOn(sel.date);
 function rowDay(t){const g=t.type==='terbang';const info=g?`${GB[t.target].ha.toFixed(0)} ha`:`${PB[t.target].y.toFixed(5)}, ${PB[t.target].x.toFixed(5)}`;
   const warn=t.type==='ukur'&&!installed(t.target)?'<em class="warn">belum tercatat terpasang</em>':'';const base=t.type==='ukur'&&PB[t.target].k==='BM'?'<span class="info">baseline ke CKKA</span>':'';
   return `<li class="task s-${t.status}"><div class="tt"><span class="ty">${TY[t.type]}</span><b>${esc(t.target)}</b><span class="info">${info}</span>${base}${warn}</div>
-  <div class="acts"><button class="ok ${t.status==='selesai'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="selesai" aria-pressed="${t.status==='selesai'}">Terlaksana</button><button class="no ${t.status==='tidak'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="tidak" aria-pressed="${t.status==='tidak'}">Tidak</button>${t.status==='rencana'?`<button class="x" data-act="del" data-id="${esc(t.id)}" aria-label="Hapus ${esc(t.target)}">×</button>`:''}</div>
-  <input class="note" data-note="${esc(t.id)}" maxlength="300" placeholder="Catatan lapangan (opsional)" value="${esc(t.note||'')}" aria-label="Catatan ${esc(t.target)}"></li>`}
+  ${!admin?`<div class="vstat"><span class="badge b-${t.status==='rencana'&&t.date<today()?'lewat':t.status}">${t.status==='rencana'&&t.date<today()?'Belum dilaporkan':ST[t.status]}</span></div>${t.note?`<p class="vnote">${esc(t.note)}</p>`:''}</li>`:`<div class="acts"><button class="ok ${t.status==='selesai'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="selesai" aria-pressed="${t.status==='selesai'}">Terlaksana</button><button class="no ${t.status==='tidak'?'on':''}" data-act="st" data-id="${esc(t.id)}" data-v="tidak" aria-pressed="${t.status==='tidak'}">Tidak</button>${t.status==='rencana'?`<button class="x" data-act="del" data-id="${esc(t.id)}" aria-label="Hapus ${esc(t.target)}">×</button>`:''}</div>
+  <input class="note" data-note="${esc(t.id)}" maxlength="300" placeholder="Catatan lapangan (opsional)" value="${esc(t.note||'')}" aria-label="Catatan ${esc(t.target)}"></li>`}`}
 function renderDay(){const a=document.activeElement,nid=a&&a.dataset&&a.dataset.note,val=nid?a.value:'',ss=nid?a.selectionStart:0;const l=tasksOn(sel.date);
-  $('#day').innerHTML=[0,1,2].map(i=>{const ts=l.filter(t=>t.person===i).sort(cmpTask);return `<section class="pday" style="--c:${PCOL[i]}"><h3><b class="dot"></b>${esc(names[i])}<span>${ts.length} tugas</span></h3>${ts.length?'<ul>'+ts.map(rowDay).join('')+'</ul>':'<p class="empty">Belum ada tugas. Pilih personel ini lalu klik target di peta.</p>'}</section>`}).join('');
+  $('#day').innerHTML=[0,1,2].map(i=>{const ts=l.filter(t=>t.person===i).sort(cmpTask);return `<section class="pday" style="--c:${PCOL[i]}"><h3><b class="dot"></b>${esc(names[i])}<span>${ts.length} tugas</span></h3>${ts.length?'<ul>'+ts.map(rowDay).join('')+'</ul>':`<p class="empty">${admin?'Belum ada tugas. Pilih personel ini lalu klik target di peta.':'Belum ada tugas.'}</p>`}</section>`}).join('');
   if(nid){const n=document.querySelector(`[data-note="${CSS.escape(nid)}"]`);if(n){n.value=val;n.focus();try{n.setSelectionRange(ss,ss)}catch(e){}}}}
 function renderTrack(){const td=today(),all=Object.values(tasks);
   const ds=[...new Set(all.map(t=>t.date))].sort();const by=d=>all.filter(t=>t.date===d);const mx=Math.max(1,...ds.map(d=>by(d).length));
   $('#daily').innerHTML=ds.length?ds.map(d=>{const l=by(d),s=l.filter(t=>t.status==='selesai').length,f=l.filter(t=>t.status==='tidak').length,w=l.length-s-f;
-    return `<button class="drow ${d===sel.date?'on':''}" data-act="date" data-v="${d}"><span>${esc(fmtShort(d))}</span><span class="bar" style="width:${l.length/mx*100}%"><i class="bd" style="width:${s/l.length*100}%"></i><i class="bt" style="width:${f/l.length*100}%"></i><i class="bw" style="width:${w/l.length*100}%"></i></span><span class="dn">${s}/${l.length}</span></button>`}).join(''):'<p class="empty">Belum ada rencana. Mulai dari panel Susun rencana.</p>';
+    return `<button class="drow ${d===sel.date?'on':''}" data-act="date" data-v="${d}"><span>${esc(fmtShort(d))}</span><span class="bar" style="width:${l.length/mx*100}%"><i class="bd" style="width:${s/l.length*100}%"></i><i class="bt" style="width:${f/l.length*100}%"></i><i class="bw" style="width:${w/l.length*100}%"></i></span><span class="dn">${s}/${l.length}</span></button>`}).join(''):`<p class="empty">${admin?'Belum ada rencana. Mulai dari panel Susun rencana.':'Belum ada rencana.'}</p>`;
   $('#ppl').innerHTML='<thead><tr><th>Personel</th><th class="n">Pasang</th><th class="n">Ukur</th><th class="n">Terbang</th><th class="n">Tidak</th><th class="n">Menunggu</th></tr></thead><tbody>'+[0,1,2].map(i=>{const l=all.filter(t=>t.person===i),c=(ty)=>l.filter(t=>t.type===ty&&t.status==='selesai').length;
     return `<tr><td><b class="dot" style="--c:${PCOL[i]}"></b> ${esc(names[i])}</td><td class="n">${c('pasang')}</td><td class="n">${c('ukur')}</td><td class="n">${c('terbang')}</td><td class="n">${l.filter(t=>t.status==='tidak').length}</td><td class="n">${l.filter(t=>t.status==='rencana').length}</td></tr>`}).join('')+'</tbody>';
   const cat=t=>t.status==='rencana'?(t.date<td?'lewat':'rencana'):t.status;
@@ -378,9 +435,9 @@ function renderTrack(){const td=today(),all=Object.values(tasks);
   $('#flt').innerHTML=F.map(([k,n])=>`<button class="chip ${sel.filter===k?'on':''}" data-act="flt" data-v="${k}">${n}<span>${k==='semua'?all.length:all.filter(t=>cat(t)===k).length}</span></button>`).join('');
   const rows=all.filter(t=>sel.filter==='semua'||cat(t)===sel.filter).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:a.person-b.person||cmpTask(a,b));
   const lab={rencana:'Menunggu',lewat:'Belum dilaporkan',selesai:'Terlaksana',tidak:'Tidak terlaksana'};
-  $('#all').innerHTML='<thead><tr><th>Tanggal</th><th>Personel</th><th>Tugas</th><th>Target</th><th>Status</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody>'+(rows.length?rows.slice(0,300).map(t=>{const c=cat(t),id=esc(t.id);
+  $('#all').innerHTML='<thead><tr><th>Tanggal</th><th>Personel</th><th>Tugas</th><th>Target</th><th>Status</th><th>Catatan</th>'+(admin?'<th>Aksi</th>':'')+'</tr></thead><tbody>'+(rows.length?rows.slice(0,300).map(t=>{const c=cat(t),id=esc(t.id);
     const act=t.status==='tidak'?`<button data-act="resch" data-id="${id}">Jadwalkan ulang</button>`:t.status==='selesai'?`<button data-act="st" data-id="${id}" data-v="selesai">Batalkan</button>`:`<button data-act="st" data-id="${id}" data-v="selesai">Terlaksana</button><button data-act="st" data-id="${id}" data-v="tidak">Tidak</button>`;
-    return `<tr><td style="white-space:nowrap">${esc(fmtShort(t.date))}</td><td><b class="dot" style="--c:${PCOL[t.person]}"></b> ${esc(names[t.person])}</td><td>${TY[t.type]}</td><td><b>${esc(t.target)}</b></td><td><span class="badge b-${c}">${lab[c]}</span></td><td>${esc(t.note||'')}</td><td><div class="tact">${act}</div></td></tr>`}).join(''):'<tr><td colspan="7" class="empty">Tidak ada tugas pada filter ini.</td></tr>')+'</tbody>'}
+    return `<tr><td style="white-space:nowrap">${esc(fmtShort(t.date))}</td><td><b class="dot" style="--c:${PCOL[t.person]}"></b> ${esc(names[t.person])}</td><td>${TY[t.type]}</td><td><b>${esc(t.target)}</b></td><td><span class="badge b-${c}">${lab[c]}</span></td><td>${esc(t.note||'')}</td>${admin?`<td><div class="tact">${act}</div></td>`:''}</tr>`}).join(''):`<tr><td colspan="${admin?7:6}" class="empty">Tidak ada tugas pada filter ini.</td></tr>`)+'</tbody>'}
 
 /* map */
 const svg=$('#map');let vb=null,W=0,H=0;
@@ -401,7 +458,7 @@ function drawMap(){const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
     const tip=`${p.id} (${p.k}) · ${st.s==='hari'?'dijadwalkan: '+names[st.t.person]:st.s==='selesai'?'terlaksana':st.s==='jadwal'?'dijadwalkan '+fmtShort(st.t.date):st.s==='tidak'?'tidak terlaksana':'belum dijadwalkan'}${ty==='ukur'&&!installed(p.id)?' · belum terpasang':''}`;
     return `<g class="p ${st.s}" data-t="${p.id}" style="--c:${c}">${fly?'':`<circle class="hit" cx="${x}" cy="${y}" r="${16*k}"/>`}${sh}${fly?'':`<text x="${x+r+4*k}" y="${y+4*k}" style="font-size:${13*k}px;stroke-width:${3*k}px">${p.id}</text>`}<title>${esc(tip)}</title></g>`}).join('')+'</g>';
   svg.innerHTML=s;
-  $('#mlayer').innerHTML=`Lapisan <b>${TY[ty]}</b> · klik ${fly?'grid':'titik'} untuk menugaskan <b>${esc(names[sel.person])}</b>`;
+  $('#mlayer').innerHTML=admin?`Lapisan <b>${TY[ty]}</b> · klik ${fly?'grid':'titik'} untuk menugaskan <b>${esc(names[sel.person])}</b>`:`Lapisan <b>${TY[ty]}</b> · warna menunjukkan status dan personel`;
   $('#legend').innerHTML=`<span><i class="sw"></i>Belum</span><span><i class="sw s-jadwal"></i>Terjadwal hari lain</span><span>${PCOL.map(c=>`<i class="sw pc" style="background:${c}"></i>`).join('')}&nbsp;&nbsp;Jadwal tanggal ini (per personel)</span><span><i class="sw s-selesai"></i>Terlaksana</span><span><i class="sw s-tidak"></i>Tidak terlaksana</span><span><i class="sw" style="border:2px dashed var(--aoi)"></i>Batas AOI</span>${fly?'':`<span>○ CP &nbsp;□ BM &nbsp;┄ baseline ke CORS CKKA (±${baseKm.toFixed(0)} km)</span>`}`}
 function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect();const px=vb.x+(cx-r.left)/W*vb.w,py=vb.y+(cy-r.top)/H*vb.h;const fit=fitVb().w;const nw=Math.min(Math.max(vb.w*f,fit*.06),fit*1.6),g=nw/vb.w;vb={x:px-(px-vb.x)*g,y:py-(py-vb.y)*g,w:nw,h:vb.h*g};drawMap()}
 function zoom(f){const r=svg.getBoundingClientRect();zoomAt(f,r.left+r.width/2,r.top+r.height/2)}
@@ -426,7 +483,8 @@ const csv=rows=>'﻿'+rows.map(r=>r.map(cv).join(';')).join('\r\n');
 function trow(t){let lat,lon,kind;if(t.type==='terbang'){const g=GB[t.target];lon=g.c[0]/KX+LON0;lat=LATR-g.c[1]/KY;kind='Grid'}else{const p=PB[t.target];lon=p.x;lat=p.y;kind=p.k}
   const c=t.status==='rencana'&&t.date<today()?'Belum dilaporkan':ST[t.status];return[t.date,names[t.person],TY[t.type],t.target,kind,lat.toFixed(7),lon.toFixed(7),c,t.note||'']}
 const HDR=['Tanggal','Personel','Tugas','Target','Jenis','Lintang','Bujur','Status','Catatan'];
-async function save(fn,data){if(!dl)return;try{await dl.save({filename:fn,data});toast('Tersimpan: '+fn)}catch(e){if(e?.code!=='declined')toast('Tidak bisa mengunduh: '+(e?.message||e?.code||''))}}
+function save(fn,data){const ty=/\.csv$/.test(fn)?'text/csv;charset=utf-8':/\.svg$/.test(fn)?'image/svg+xml':'application/octet-stream';const b=data instanceof Blob?data:new Blob([data],{type:ty});
+  const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=fn;a.hidden=true;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Diunduh: '+fn)}
 function csvDay(){const l=tasksOn(sel.date).sort((a,b)=>a.person-b.person||cmpTask(a,b));if(!l.length)return toast('Belum ada tugas di tanggal ini');save(`jadwal-survei-${sel.date}.csv`,csv([HDR,...l.map(trow)]))}
 function csvAll(){const l=Object.values(tasks).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.person-b.person||cmpTask(a,b));if(!l.length)return toast('Belum ada tugas');save(`progres-survei-${today()}.csv`,csv([HDR,...l.map(trow)]))}
 function wrap(s,n){const w=s.split(' '),o=[];let c='';for(const x of w){if((c+' '+x).trim().length>n&&c){o.push(c);c='    '+x}else c=(c+' '+x).trim()}if(c)o.push(c);return o}
@@ -456,23 +514,24 @@ async function png(){if(!tasksOn(sel.date).length)toast('Peta dibuat tanpa tugas
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
   switch(a){case'person':sel.person=+v;savePref();render();break;case'type':sel.type=v;savePref();render();break;case'tgt':toggle(v);break;case'st':setSt(id,v);break;case'del':del(id);break;case'resch':resch(id);break;
   case'date':setDate(v);break;case'prev':setDate(addDays(sel.date,-1));break;case'next':setDate(addDays(sel.date,1));break;case'tomorrow':setDate(addDays(today(),1));break;case'flt':sel.filter=v;renderTrack();break;
-  case'zin':zoom(.67);break;case'zout':zoom(1.5);break;case'zfit':vb=null;drawMap();break;case'copy':copyText();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'local':if(mode==='wait')useLocal();break}});
+  case'zin':zoom(.67);break;case'zout':zoom(1.5);break;case'zfit':vb=null;drawMap();break;case'copy':copyText();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'refresh':poll();break;case'logout':logout();break}});
 $('#date').addEventListener('change',e=>setDate(e.target.value));
-document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.note;if(n&&tasks[n]){const v=e.target.value.slice(0,300);if(v!==tasks[n].note)put({...tasks[n],note:v,ts:Date.now()})}});
+document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.dataset.note;if(admin&&n&&tasks[n]){const v=e.target.value.slice(0,300);if(v!==tasks[n].note)put({...tasks[n],note:v,ts:Date.now()})}});
 [0,1,2].forEach(i=>$('#n'+i).addEventListener('change',e=>{names[i]=e.target.value.trim().slice(0,40)||'Personel '+(i+1);e.target.value=names[i];putNames();render()}));
 
 /* boot */
 renderTeam();render();
-(async()=>{const C=window.claude;if(!C||!C.use){useLocal();return}
-  const tmr=setTimeout(()=>{if(mode==='wait'){const s=$('#conn span');s.textContent='Penyimpanan bersama belum tersambung. ';const b=document.createElement('button');b.dataset.act='local';b.textContent='Pakai mode lokal';s.append(b)}},10000);
-  C.use('downloads').then(d=>{dl=d;document.body.classList.toggle('nodl',!d)}).catch(()=>{});
-  let d=null;try{d=await C.use('db')}catch(e){}
-  if(mode!=='wait'){clearTimeout(tmr);return}
-  if(!d){clearTimeout(tmr);useLocal('Penyimpanan bersama tidak tersedia; data tersimpan di browser ini saja');return}
-  db=d;
-  db.collection('tasks').onSnapshot(s=>{clearTimeout(tmr);if(mode==='local')return;const o={};for(const x of s.docs){const t=clean(x.data());if(t)o[t.id]=t}tasks=o;if(mode==='wait')setMode('db');render()},e=>{clearTimeout(tmr);toast('Gagal memuat data: '+(e?.message||e?.code||''))});
-  db.doc('settings/team').onSnapshot(s=>{if(mode==='local')return;if(s.exists){const v=s.data();if(v&&Array.isArray(v.names))names=[0,1,2].map(i=>String(v.names[i]||'').slice(0,40)||'Personel '+(i+1))}renderTeam();render()},()=>{});
-})();
+$('#admForm').addEventListener('submit',async e=>{e.preventDefault();const err=$('#admErr'),btn=e.target.querySelector('button[type=submit]');err.hidden=true;btn.disabled=true;btn.textContent='Memeriksa…';
+  try{await login({owner:$('#cOwner').value,repo:$('#cRepo').value,branch:$('#cBranch').value,token:$('#cToken').value},$('#cRemember').checked);toast('Masuk sebagai admin. Perubahan disimpan otomatis ke GitHub.')}
+  catch(x){err.textContent=x.message||String(x);err.hidden=false}finally{btn.disabled=false;btn.textContent='Masuk'}});
+window.addEventListener('beforeunload',e=>{if(admin&&(saving||nDirty())){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!lastLoad||Date.now()-lastLoad>30000))poll()});
+(async()=>{let c=readCred();if(!c){try{c=JSON.parse(localStorage.getItem(CK+'-cfg')||'null')}catch(e){}}
+  if(c&&c.owner&&!cfg.owner)cfg={owner:c.owner,repo:c.repo,branch:c.branch||'main'};
+  $('#cOwner').value=cfg.owner;$('#cRepo').value=cfg.repo;$('#cBranch').value=cfg.branch||'main';$('#cRemember').checked=!!(c&&c.remember);
+  $('#srcInfo').textContent=cfg.owner?`${cfg.owner}/${cfg.repo} · ${PATH}`:PATH;
+  if(c&&c.token){setConn('','Masuk sebagai admin…');try{await login({...cfg,token:c.token},c.remember);return}catch(e){clearCred();const er=$('#admErr');er.textContent='Sesi admin berakhir: '+(e.message||e);er.hidden=false}}
+  poll()})();
 }
 </script>
 </body>
