@@ -77,5 +77,5 @@ Dikerjakan:
 
 ## v2.6 (laporan harian)
 - `api/report.js` (GET publik: daftar tanggal atau satu laporan, PUT/DELETE admin). `cleanReport` + `cleanRepCfg` (kop: logo kiri brand/none, teks kanan, lokasi, zona waktu) di `project.repcfg`. Tim punya `role` (jabatan).
-- Klien: `loadRep`, `renderRepForm`, `renderRepDoc`, `repMap` (canvas peta progres dari tile basemap aktif), `printRep` (salin dokumen ke `#printRoot`, `body.prt`, `window.print()`; kop di `<thead>` supaya berulang tiap halaman).
+- Klien: `loadRep`, `renderRepForm`, `renderRepDoc`, `repMap` (canvas peta progres dari tile basemap aktif), `renderRepDoc` menyusun blok (zona `box` berbingkai atau `free`), mengukur tinggi tiap blok di `#rpMeasure` (lebar 794px) lalu membagi ke halaman `.rpage` 794x1123px (A4 @96dpi) dengan kop dan nomor halaman di setiap halaman. `printRep` (tombol Unduh PDF) memuat `vendor/html2canvas` saat dibutuhkan, merender tiap `.rpage` (scale 2) ke JPEG, lalu `imgPdf()` menulis PDF multi-halaman A4 sendiri (DCTDecode). Foto Drive lewat `api/img.js` (proxy khusus id Drive, thumbnail lalu lh3, maks 4 MB, tanpa penyimpanan). `vercel.json` mengecualikan `/api/img` dari header no-store.
 - Foto Drive: link diubah ke `drive.google.com/thumbnail?id=…&sz=w1600`, cadangan `lh3.googleusercontent.com/d/…`. Diuji dengan respons tiruan, akses Drive asli belum diuji dari container.
