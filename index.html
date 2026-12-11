@@ -199,6 +199,8 @@ h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top
 .rpit .hd2{display:flex;gap:6px;align-items:center}.rpit .hd2 b{flex:1;font-size:14px}
 .rpit .x2{min-height:30px;min-width:30px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .rpit .ph{font-size:12px;color:var(--s-tidak)}
+.rpform label.sm{font-size:13px}.rpform label.sm em{font-style:normal;font-weight:400}
+.btn.sm2{min-height:32px;font-size:13px;padding:0 10px}
 .rpit img{max-height:90px;max-width:100%;object-fit:contain;border-radius:6px;background:#fff}
 .mrow{display:grid;grid-template-columns:minmax(0,1.4fr) 64px minmax(0,1fr) 30px;gap:6px}
 .rpwrap{overflow:auto;background:#e7ebf2;border-radius:16px;padding:18px}
@@ -1196,7 +1198,13 @@ function renderRep(form){if(view!=='rep'||!P)return;$('#rpDay').textContent='· 
 function renderRepForm(){const r=RP.draft,d=sel.date;
   $('#rpWx').innerHTML=WX.map(([k,l],i)=>`<div class="wxr"><span>${l}</span><input type="text" data-rt="${i}" value="${esc(r.times[i]||'')}" maxlength="24" aria-label="Jam ${l}"><div class="wxb">${['cerah','berawan','hujan'].map(w=>`<button type="button" data-wx="${k}" data-v="${w}" class="${r.weather[k]===w?'on':''}">${w[0].toUpperCase()+w.slice(1)}</button>`).join('')}</div></div>`).join('');
   $('#rpBrief').value=r.briefing||'';$('#rpClose').value=r.closing||'';$('#rpDocTitle').value=r.docTitle||'';
-  const l=tasksOn(d);$('#rpWork').innerHTML=TORD.filter(ty=>l.some(t=>t.type===ty)||r.notes[ty]).map(ty=>`<div class="rpit"><div class="hd2"><b>${TY[ty]} · ${l.filter(t=>t.type===ty).length} tugas</b></div><input type="text" data-ti="${ty}" maxlength="80" placeholder="${esc(RTY[ty].toUpperCase())}" value="${esc(r.titles[ty]||'')}" aria-label="Judul ${TY[ty]}"><textarea data-nt="${ty}" maxlength="1000" placeholder="Catatan tambahan (opsional)">${esc(r.notes[ty]||'')}</textarea></div>`).join('')||'<p class="empty">Belum ada tugas di tanggal ini. Tambahkan lewat Susun rencana, atau pakai Pekerjaan lain.</p>';
+  r.body??={pasang:'',ukur:'',terbang:''};r.pel??={pasang:'',ukur:'',terbang:''};
+  const l=tasksOn(d);$('#rpWork').innerHTML=TORD.filter(ty=>l.some(t=>t.type===ty)||r.notes[ty]||r.body[ty]).map(ty=>{const ed=!!(r.body[ty]||'').trim();return `<div class="rpit"><div class="hd2"><b>${TY[ty]} · ${l.filter(t=>t.type===ty).length} tugas</b></div>
+    <label class="sm">Judul<input type="text" data-ti="${ty}" maxlength="80" placeholder="${esc(RTY[ty].toUpperCase())}" value="${esc(r.titles[ty]||'')}"></label>
+    <label class="sm">Uraian ${ed?'<em class="ks">(diedit manual)</em>':'<em class="ks">(otomatis dari status tugas)</em>'}<textarea data-bd="${ty}" maxlength="2000" rows="4" placeholder="${esc(autoLines(d,ty).join('\n'))}">${esc(r.body[ty]||'')}</textarea></label>
+    <div class="row">${ed?`<button type="button" class="btn sm2" data-bdauto="${ty}">Kembalikan ke otomatis</button>`:`<button type="button" class="btn sm2" data-bdcopy="${ty}">Edit teks otomatis</button>`}</div>
+    <label class="sm">Pelaksana<input type="text" data-pl="${ty}" maxlength="200" placeholder="${esc(autoPel(d,ty)||'Nama pelaksana')}" value="${esc(r.pel[ty]||'')}"></label>
+    <label class="sm">Catatan tambahan<textarea data-nt="${ty}" maxlength="1000" placeholder="Opsional">${esc(r.notes[ty]||'')}</textarea></label></div>`}).join('')||'<p class="empty">Belum ada tugas di tanggal ini. Tambahkan lewat Susun rencana, atau pakai Pekerjaan lain.</p>';
   $('#rpExtra').innerHTML=r.extra.map((x,i)=>`<div class="rpit"><div class="hd2"><b>Pekerjaan lain ${i+1}</b><button type="button" class="x2" data-rmx="${i}" aria-label="Hapus">×</button></div><input type="text" data-xt="${i}" maxlength="80" placeholder="Judul, misal PENGAMATAN BENCHMARK" value="${esc(x.title)}"><textarea data-xx="${i}" maxlength="1500" placeholder="Uraian">${esc(x.text)}</textarea></div>`).join('');
   const mp=r.manpower||autoMan(d);$('#rpMan').innerHTML=(mp.length?`<div class="mrow ks"><span>Jabatan</span><span>Jumlah</span><span>Keterangan</span><span></span></div>`:'')+mp.map((x,i)=>`<div class="mrow"><input type="text" data-mr="${i}" data-f="role" list="roleList" value="${esc(x.role)}" aria-label="Jabatan"><input type="number" min="0" max="999" data-mr="${i}" data-f="count" value="${x.count}" aria-label="Jumlah"><input type="text" data-mr="${i}" data-f="note" value="${esc(x.note||'')}" aria-label="Keterangan"><button type="button" class="x2" data-rmm="${i}" aria-label="Hapus">×</button></div>`).join('')||'<p class="empty">Belum ada personel bertugas di tanggal ini.</p>';
   $('#rpDocs').innerHTML=r.docs.map((x,i)=>`<div class="rpit"><div class="hd2"><b>Foto ${i+1}</b><button type="button" class="x2" data-mvd="${i}" data-v="-1" ${i?'':'disabled'} aria-label="Naik">▲</button><button type="button" class="x2" data-mvd="${i}" data-v="1" ${i<r.docs.length-1?'':'disabled'} aria-label="Turun">▼</button><button type="button" class="x2" data-rmd="${i}" aria-label="Hapus">×</button></div><input type="text" data-dt="${i}" maxlength="80" placeholder="Judul foto, misal AKUISISI DATA LIDAR" value="${esc(x.title)}"><input type="url" data-dl="${i}" maxlength="600" placeholder="Link Google Drive foto" value="${esc(x.link)}"><input type="text" data-dn="${i}" maxlength="300" placeholder="Catatan penting (opsional)" value="${esc(x.note||'')}">${x.link?`<img alt="" ${imgAttr(x.link)}>`:''}</div>`).join('')}
@@ -1205,15 +1213,18 @@ function driveId(u){const m=String(u||'').match(/\/d\/([\w-]{20,})|[?&]id=([\w-]
 function imgSrc(u){const id=driveId(u);return id?['https://drive.google.com/thumbnail?id='+id+'&sz=w1600','https://lh3.googleusercontent.com/d/'+id+'=w1600']:[u]}
 function imgAttr(u){const s=imgSrc(u);return `src="${esc(s[0])}" referrerpolicy="no-referrer" data-alt="${esc(s[1]||'')}" onerror="if(this.dataset.alt){this.src=this.dataset.alt;this.dataset.alt=''}else{this.replaceWith(Object.assign(document.createElement('div'),{className:'ph',textContent:'Foto tidak bisa dimuat. Pastikan akses Drive: Siapa saja yang memiliki link.'}))}"`}
 function repStats(d){return TORD.filter(ty=>G.TG[ty].length).map(ty=>{const ids=G.TG[ty],dn=ids.filter(id=>doneBy(ty,id,d)).length,td=ids.filter(id=>{const x=doneBy(ty,id,d);return x&&x.date===d}).length;return{ty,total:ids.length,before:dn-td,today:td,done:dn,pct:dn/ids.length*100}})}
-function repWork(d,r){const l=tasksOn(d),out=[];let n=0;const up=s=>String(s);
-  for(const ty of TORD){const ts=l.filter(t=>t.type===ty);if(!ts.length&&!r.notes[ty])continue;n++;
-    const ok=ts.filter(t=>t.status==='selesai'),no=ts.filter(t=>t.status==='tidak'),wt=ts.filter(t=>t.status==='rencana'),u=ty==='terbang'?'blok':'titik',ids=a=>a.map(t=>t.target).join(', ');
-    const tim=[...new Set(ts.map(t=>pname(t.person)))].join(', ');let h='';
-    if(ok.length)h+=ty==='terbang'?`<p>Tim berhasil mengakuisisi ${u} ${esc(ids(ok))}.</p><p>Terlaksana akuisisi sebanyak ${ok.length} grid terbang${ok.reduce((a,t)=>a+(G.GB[t.target]?G.GB[t.target].ha:0),0)?` (±${Math.round(ok.reduce((a,t)=>a+(G.GB[t.target]?G.GB[t.target].ha:0),0)).toLocaleString('id-ID')} ha)`:''}.</p>`:`<p>Terlaksana ${TY[ty].toLowerCase()} ${ok.length} ${u}: ${esc(ids(ok))}.</p>`;
-    for(const t of no)h+=`<p>Tidak terlaksana ${esc(t.target)}${t.note?` (${esc(t.note)})`:''}${t.re?`, dijadwalkan ulang ke ${esc(fmtLong(t.re))}`:''}.</p>`;
-    if(wt.length)h+=`<p>${d<=today()?'Belum dilaporkan':'Rencana'}: ${esc(ids(wt))}.</p>`;
-    if(tim)h+=`<p class="nt">Personel: ${esc(tim)}</p>`;if(r.notes[ty])h+=`<p class="nt">${esc(r.notes[ty]).replace(/\n/g,'<br>')}</p>`;
-    out.push(`<h5>${n}. ${esc(up(r.titles[ty]||RTY[ty]))}</h5>${h}`)}
+// auto text per job type: lines of plain text (rendered uppercase like the paper report)
+function autoLines(d,ty){const ts=tasksOn(d).filter(t=>t.type===ty),ok=ts.filter(t=>t.status==='selesai'),no=ts.filter(t=>t.status==='tidak'),wt=ts.filter(t=>t.status==='rencana'),ids=a=>a.map(t=>t.target).join(', '),L=[];
+  if(ok.length){if(ty==='terbang'){const ha=ok.reduce((a,t)=>a+(G.GB[t.target]?G.GB[t.target].ha:0),0);L.push(`Tim berhasil mengakuisisi blok ${ids(ok)}.`,`Terlaksana akuisisi sebanyak ${ok.length} grid terbang${ha?` (±${Math.round(ha).toLocaleString('id-ID')} ha)`:''}.`)}
+    else L.push(`Terlaksana ${TY[ty].toLowerCase()} ${ok.length} titik: ${ids(ok)}.`)}
+  for(const t of no)L.push(`Tidak terlaksana ${t.target}${t.note?` (${t.note})`:''}${t.re?`, dijadwalkan ulang ke ${fmtLong(t.re)}`:''}.`);
+  if(wt.length)L.push(`${d<=today()?'Belum dilaporkan':'Rencana'}: ${ids(wt)}.`);return L}
+const autoPel=(d,ty)=>[...new Set(tasksOn(d).filter(t=>t.type===ty).map(t=>pname(t.person)))].join(', ');
+function repWork(d,r){const l=tasksOn(d),out=[];let n=0;const bd=r.body||{},pl=r.pel||{};
+  for(const ty of TORD){const has=l.some(t=>t.type===ty);if(!has&&!r.notes[ty]&&!(bd[ty]||'').trim())continue;n++;
+    const lines=(bd[ty]||'').trim()?bd[ty].trim().split(/\n+/):autoLines(d,ty);let h=lines.map(x=>`<p>${esc(x)}</p>`).join('');
+    const pel=(pl[ty]||'').trim()||autoPel(d,ty);if(pel)h+=`<p class="nt">Pelaksana: ${esc(pel)}</p>`;if(r.notes[ty])h+=`<p class="nt">${esc(r.notes[ty]).replace(/\n/g,'<br>')}</p>`;
+    out.push(`<h5>${n}. ${esc(r.titles[ty]||RTY[ty])}</h5>${h}`)}
   for(const x of r.extra){n++;out.push(`<h5>${n}. ${esc(x.title||'Pekerjaan lain')}</h5><p class="nt">${esc(x.text).replace(/\n/g,'<br>')}</p>`)}
   return{html:out.join(''),n}}
 let rpMapCache={};
@@ -1270,7 +1281,7 @@ async function renderRepDoc(){if(view!=='rep'||!P)return;const d=sel.date,r=RP.d
 const rpF=$('#rpForm');
 rpF.addEventListener('input',e=>{const r=RP.draft;if(!r)return;const t=e.target,ds=t.dataset;
   if(t.id==='rpBrief')r.briefing=t.value;else if(t.id==='rpClose')r.closing=t.value;else if(t.id==='rpDocTitle')r.docTitle=t.value;
-  else if(ds.rt!=null)r.times[+ds.rt]=t.value;else if(ds.ti)r.titles[ds.ti]=t.value;else if(ds.nt)r.notes[ds.nt]=t.value;
+  else if(ds.rt!=null)r.times[+ds.rt]=t.value;else if(ds.ti)r.titles[ds.ti]=t.value;else if(ds.bd){(r.body??={})[ds.bd]=t.value}else if(ds.pl){(r.pel??={})[ds.pl]=t.value}else if(ds.nt)r.notes[ds.nt]=t.value;
   else if(ds.xt!=null)r.extra[+ds.xt].title=t.value;else if(ds.xx!=null)r.extra[+ds.xx].text=t.value;
   else if(ds.mr!=null){if(!r.manpower)r.manpower=autoMan(sel.date);const m=r.manpower[+ds.mr];m[ds.f]=ds.f==='count'?Math.max(0,+t.value||0):t.value}
   else if(ds.dt!=null)r.docs[+ds.dt].title=t.value;else if(ds.dn!=null)r.docs[+ds.dn].note=t.value;else if(ds.dl!=null)r.docs[+ds.dl].link=t.value.trim();else return;rpDirty()});
@@ -1278,6 +1289,8 @@ rpF.addEventListener('change',e=>{const t=e.target;if(t.dataset.dl==null)return;
   if(t.value.trim()){const h=document.createElement('div');h.innerHTML=`<img alt="" ${imgAttr(t.value.trim())}>`;it.append(h.firstChild)}});
 rpF.addEventListener('click',e=>{const r=RP.draft;if(!r)return;const b=e.target.closest('button');if(!b)return;const ds=b.dataset;
   if(ds.wx){r.weather[ds.wx]=r.weather[ds.wx]===ds.v?'':ds.v}
+  else if(ds.bdcopy){(r.body??={})[ds.bdcopy]=autoLines(sel.date,ds.bdcopy).join('\n')||' ';if(!(r.pel??={})[ds.bdcopy])r.pel[ds.bdcopy]=autoPel(sel.date,ds.bdcopy)}
+  else if(ds.bdauto){r.body[ds.bdauto]='';r.pel[ds.bdauto]=''}
   else if(ds.rmx!=null)r.extra.splice(+ds.rmx,1);else if(ds.rmm!=null){if(!r.manpower)r.manpower=autoMan(sel.date);r.manpower.splice(+ds.rmm,1)}
   else if(ds.rmd!=null)r.docs.splice(+ds.rmd,1);else if(ds.mvd!=null){const i=+ds.mvd,j=i+(+ds.v);[r.docs[i],r.docs[j]]=[r.docs[j],r.docs[i]]}
   else if(b.id==='rpExtraAdd')r.extra.push({title:'',text:''});else if(b.id==='rpManAdd'){if(!r.manpower)r.manpower=autoMan(sel.date);r.manpower.push({role:'',count:1,note:''})}

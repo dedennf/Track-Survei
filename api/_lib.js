@@ -155,6 +155,8 @@ export function cleanReport(b) {
     times: [0, 1, 2].map(i => str(tm[i], 24)),
     briefing: str(b.briefing, 200),
     notes: Object.fromEntries(['pasang', 'ukur', 'terbang'].map(k => [k, str(b.notes?.[k], 1000)])),
+    body: Object.fromEntries(['pasang', 'ukur', 'terbang'].map(k => [k, str(b.body?.[k], 2000)])),
+    pel: Object.fromEntries(['pasang', 'ukur', 'terbang'].map(k => [k, str(b.pel?.[k], 200)])),
     titles: Object.fromEntries(['pasang', 'ukur', 'terbang'].map(k => [k, str(b.titles?.[k], 80)])),
     extra: arr(b.extra, 10).map(x => ({ title: str(x?.title, 80), text: str(x?.text, 1500) })).filter(x => x.title || x.text),
     manpower: b.manpower === null ? null : arr(b.manpower, 30).map(x => ({ role: str(x?.role, 60), count: Math.max(0, Math.min(999, Math.round(Number(x?.count) || 0))), note: str(x?.note, 100) })).filter(x => x.role),
