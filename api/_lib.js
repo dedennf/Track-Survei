@@ -103,7 +103,7 @@ export function cleanTeam(t) {
     const id = str(p?.id, 12).replace(/[^\w-]/g, '') || 'p' + crypto.randomBytes(3).toString('hex');
     if (ids.has(id)) continue; ids.add(id);
     const color = /^#[0-9a-f]{6}$/i.test(p?.color) ? p.color : PAL[i % PAL.length];
-    out.push({ id, name: str(p?.name, 40) || 'Personel ' + (i + 1), color, active: p?.active !== false });
+    out.push({ id, name: str(p?.name, 40) || 'Personel ' + (i + 1), role: str(p?.role, 40), color, active: p?.active !== false });
     if (out.length >= 50) break;
   }
   return out;
@@ -138,6 +138,30 @@ export function cleanFin(b) {
     return { id: str(v.id, 16).replace(/[^\w-]/g, '') || crypto.randomBytes(4).toString('hex'), date, kind: FIN_KIND.includes(v.kind) ? v.kind : 'keluar', cat: str(v.cat, 40), desc: str(v.desc, 200), amount: Math.max(0, Math.min(1e13, amt)), link: url(v.link) };
   }).filter(Boolean);
   return { folder: url(b.folder), note: str(b.note, 1000), items };
+}
+// Daily report: report header settings live on the project, each day's report in its own hash field.
+const W3 = ['cerah', 'berawan', 'hujan'];
+export function cleanRepCfg(b) {
+  b = b && typeof b === 'object' ? b : {};
+  return { logo: b.logo === 'none' ? 'none' : 'brand', right: str(b.right, 160), lokasi: str(b.lokasi, 120), zone: str(b.zone, 8) || 'WITA' };
+}
+const durl = v => { const s = str(v, 600); if (!s) return ''; let u; try { u = new URL(s); } catch { throw new HttpError(400, 'Link foto tidak valid'); } if (u.protocol !== 'https:') throw new HttpError(400, 'Link foto harus diawali https://'); return u.href; };
+export function cleanReport(b) {
+  b = b && typeof b === 'object' ? b : {};
+  const w = b.weather && typeof b.weather === 'object' ? b.weather : {}, tm = Array.isArray(b.times) ? b.times : [];
+  const arr = (a, n) => (Array.isArray(a) ? a : []).slice(0, n);
+  return {
+    weather: { pagi: W3.includes(w.pagi) ? w.pagi : '', siang: W3.includes(w.siang) ? w.siang : '', sore: W3.includes(w.sore) ? w.sore : '' },
+    times: [0, 1, 2].map(i => str(tm[i], 24)),
+    briefing: str(b.briefing, 200),
+    notes: Object.fromEntries(['pasang', 'ukur', 'terbang'].map(k => [k, str(b.notes?.[k], 1000)])),
+    titles: Object.fromEntries(['pasang', 'ukur', 'terbang'].map(k => [k, str(b.titles?.[k], 80)])),
+    extra: arr(b.extra, 10).map(x => ({ title: str(x?.title, 80), text: str(x?.text, 1500) })).filter(x => x.title || x.text),
+    manpower: b.manpower === null ? null : arr(b.manpower, 30).map(x => ({ role: str(x?.role, 60), count: Math.max(0, Math.min(999, Math.round(Number(x?.count) || 0))), note: str(x?.note, 100) })).filter(x => x.role),
+    docs: arr(b.docs, 40).map(x => ({ title: str(x?.title, 80), link: durl(x?.link), note: str(x?.note, 300) })).filter(x => x.title || x.link),
+    closing: str(b.closing, 600),
+    docTitle: str(b.docTitle, 80),
+  };
 }
 export function cleanTask(v, targets) {
   if (!v || typeof v !== 'object') return null;

@@ -1,4 +1,4 @@
-import { handler, HttpError, store, requireAdmin, cleanGeo, cleanTeam, cleanMeta, cleanBrand, cleanLogo, newId, TYPES } from './_lib.js';
+import { handler, HttpError, store, requireAdmin, cleanGeo, cleanTeam, cleanMeta, cleanBrand, cleanLogo, cleanRepCfg, newId, TYPES } from './_lib.js';
 
 function summary(p, geo, tasks) {
   const tg = { pasang: geo.ptsN, ukur: geo.ptsN, terbang: geo.gridN };
@@ -46,6 +46,7 @@ export default handler({
     let logo = null;
     if ('brand' in b) p.brand = { ...cleanBrand(b.brand), logo: !!p.brand?.logo };
     if ('logo' in b) { logo = cleanLogo(b.logo); p.brand = { ...cleanBrand(p.brand), logo: !!logo }; }
+    if ('repcfg' in b) p.repcfg = cleanRepCfg(b.repcfg);
     if ('team' in b) { p.team = cleanTeam(b.team); if (!p.team.length) throw new HttpError(400, 'Tim minimal satu orang'); }
     if (b.geo) { geo = cleanGeo(b.geo); p.counts = { ptsN: geo.pts.filter(x => x.k !== 'CORS').length, gridN: geo.grids.length, cp: geo.pts.filter(x => x.k === 'CP').length, bm: geo.pts.filter(x => x.k === 'BM').length, cors: geo.pts.filter(x => x.k === 'CORS').map(x => x.id) }; }
     p.updated = Date.now(); p.by = by;

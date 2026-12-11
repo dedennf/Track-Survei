@@ -74,3 +74,8 @@ Dikerjakan:
 
 ## v2.5 (jadwalkan ulang)
 - Task `re` (tanggal pengganti, di tugas yang tidak terlaksana) dan `from` (tanggal asal, di tugas pengganti). Dialog `#dRe` dibuka otomatis dari `setSt(...,'tidak')` dan dari tombol Jadwalkan ulang.
+
+## v2.6 (laporan harian)
+- `api/report.js` (GET publik: daftar tanggal atau satu laporan, PUT/DELETE admin). `cleanReport` + `cleanRepCfg` (kop: logo kiri brand/none, teks kanan, lokasi, zona waktu) di `project.repcfg`. Tim punya `role` (jabatan).
+- Klien: `loadRep`, `renderRepForm`, `renderRepDoc`, `repMap` (canvas peta progres dari tile basemap aktif), `printRep` (salin dokumen ke `#printRoot`, `body.prt`, `window.print()`; kop di `<thead>` supaya berulang tiap halaman).
+- Foto Drive: link diubah ke `drive.google.com/thumbnail?id=…&sz=w1600`, cadangan `lh3.googleusercontent.com/d/…`. Diuji dengan respons tiruan, akses Drive asli belum diuji dari container.
