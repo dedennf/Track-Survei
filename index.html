@@ -450,6 +450,7 @@ dialog .dlg h2{color:var(--navy)}
         <label>Briefing<input type="text" id="rpBrief" maxlength="200"></label>
         <div class="rpsec"><h3>Pekerjaan hari ini</h3><p class="ks">Daftar target terisi otomatis dari jadwal dan status tugas. Judul dan catatan tambahan bisa diubah.</p><div id="rpWork"></div></div>
         <div class="rpsec"><h3>Pekerjaan lain</h3><div id="rpExtra"></div><button type="button" class="btn" id="rpExtraAdd">+ Tambah pekerjaan</button></div>
+        <div class="rpsec"><h3>Rencana pekerjaan besok</h3><p class="ks">Terisi otomatis dari jadwal hari kerja berikutnya, urut sesuai urutan kerja tiap orang. Bisa diedit manual.</p><div id="rpNext"></div></div>
         <div class="rpsec"><h3>Kendala harian</h3><p class="ks">Kendala di lapangan beserta dampak dan tindak lanjutnya. Kosongkan bila tidak ada kendala, laporan akan menulis "Tidak ada kendala".</p><div id="rpIss"></div>
           <div class="row"><button type="button" class="btn" id="rpIssAdd">+ Tambah kendala</button><button type="button" class="btn" id="rpIssAuto" title="Buat kendala dari tugas berstatus Tidak pada tanggal ini">Ambil dari tugas tidak terlaksana</button></div></div>
         <div class="rpsec"><h3>Manpower</h3><div id="rpMan"></div><div class="row"><button type="button" class="btn" id="rpManAdd">+ Tambah baris</button><button type="button" class="btn" id="rpManAuto">Isi ulang dari tim</button></div></div>
@@ -952,7 +953,7 @@ function reportText(){const d=sel.date,l=tasksOn(d),td=today();
       if(t.from)x+=`\n    (pengganti jadwal ${fmtShort(t.from)})`;o+=x+'\n'})});
   const pr=TORD.filter(ty=>G.TG[ty].length).map(ty=>{const ids=G.TG[ty],dn=ids.filter(id=>(IX[ty+'|'+id]||[]).some(t=>t.status==='selesai'&&t.date<=d)).length;return `• ${TY[ty]}: ${dn}/${ids.length} ${ty==='terbang'?'grid':'titik'} (${Math.round(dn/ids.length*100)}%)`});
   o+=`\n*Progres total s.d. ${fmtShort(d)}*\n${pr.join('\n')}\n`;
-  const nx=addDays(d,1),nl=tasksOn(nx);if(nl.length)o+=`\nRencana ${fmtLong(nx)}: ${nl.length} tugas untuk ${new Set(nl.map(t=>t.person)).size} orang.`;
+  const np=nextPlan(d);if(np.lines.length)o+=`\n*Rencana ${np.date===addDays(d,1)?'besok':'berikutnya'}, ${fmtLong(np.date)}*\n${np.lines.map(x=>'• '+x).join('\n')}\n`;
   return o.trimEnd()}
 async function copyOut(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){const b=$('#copyBox');b.hidden=false;b.value=t;b.focus();b.select();toast('Salin manual dari kotak teks')}}
 async function copyText(){return copyOut(dayText(),'Jadwal disalin, siap ditempel ke grup')}
@@ -1190,7 +1191,7 @@ const doneBy=(ty,id,d)=>(IX[ty+'|'+id]||[]).filter(t=>t.status==='selesai'&&t.da
 function autoMan(d){const m={};for(const pid of new Set(tasksOn(d).map(t=>t.person))){const p=person(pid),r=(p.role||'').trim()||'Personel';(m[r]??=[]).push(p.name)}
   return Object.entries(m).map(([role,ns])=>({role,count:ns.length,note:ns.join(', ')}))}
 const ISS=[['belum','Belum ditangani'],['proses','Dalam proses'],['selesai','Selesai']];
-function rpBlank(d){const last=RP.lastSaved||{};return{weather:{pagi:'',siang:'',sore:''},times:last.times&&last.times.some(Boolean)?last.times:WX.map(w=>w[2]),briefing:last.briefing||'Dilakukan pagi sebelum memulai kerja',notes:{pasang:'',ukur:'',terbang:''},titles:{pasang:'',ukur:'',terbang:''},extra:[],issues:[],manpower:null,docs:[],closing:'',docTitle:last.docTitle||''}}
+function rpBlank(d){const last=RP.lastSaved||{};return{weather:{pagi:'',siang:'',sore:''},times:last.times&&last.times.some(Boolean)?last.times:WX.map(w=>w[2]),briefing:last.briefing||'Dilakukan pagi sebelum memulai kerja',notes:{pasang:'',ukur:'',terbang:''},titles:{pasang:'',ukur:'',terbang:''},extra:[],issues:[],next:'',manpower:null,docs:[],closing:'',docTitle:last.docTitle||''}}
 async function loadRep(){const pid=P.project.id,d=sel.date;if(RP.pid!==pid){RP.lastSaved=null;RP.dates=[]}RP={...RP,pid,date:d,saved:null,draft:null,dirty:false};renderRep();
   try{const[a,b]=await Promise.all([api(`report?id=${encodeURIComponent(pid)}&date=${d}`),api(`report?id=${encodeURIComponent(pid)}`)]);if(RP.pid!==pid||RP.date!==d)return;
     RP.dates=b.dates||[];RP.saved=a.report;
@@ -1212,6 +1213,9 @@ function renderRepForm(){const r=RP.draft,d=sel.date;
     <div class="row">${ed?`<button type="button" class="btn sm2" data-bdauto="${ty}">Kembalikan ke otomatis</button>`:`<button type="button" class="btn sm2" data-bdcopy="${ty}">Edit teks otomatis</button>`}</div>
     <label class="sm">Pelaksana<input type="text" data-pl="${ty}" maxlength="200" placeholder="${esc(autoPel(d,ty)||'Nama pelaksana')}" value="${esc(r.pel[ty]||'')}"></label>
     <label class="sm">Catatan tambahan<textarea data-nt="${ty}" maxlength="1000" placeholder="Opsional">${esc(r.notes[ty]||'')}</textarea></label></div>`}).join('')||'<p class="empty">Belum ada tugas di tanggal ini. Tambahkan lewat Susun rencana, atau pakai Pekerjaan lain.</p>';
+  {const np=nextPlan(d),ed=!!(r.next||'').trim();$('#rpNext').innerHTML=`<div class="rpit"><div class="hd2"><b>${esc(fmtLong(np.date))}${np.date!==addDays(d,1)?' <em class="ks">(hari kerja berikutnya)</em>':''}</b></div>
+    <label class="sm">Uraian ${ed?'<em class="ks">(diedit manual)</em>':'<em class="ks">(otomatis dari jadwal)</em>'}<textarea id="rpNextTx" maxlength="2000" rows="4" placeholder="${esc(np.lines.join('\n')||'Belum ada rencana. Susun rencana di tanggal berikutnya, atau tulis manual di sini.')}">${esc(r.next||'')}</textarea></label>
+    <div class="row">${ed?'<button type="button" class="btn sm2" id="rpNextAuto">Kembalikan ke otomatis</button>':'<button type="button" class="btn sm2" id="rpNextCopy">Edit teks otomatis</button>'}</div></div>`}
   $('#rpIss').innerHTML=(r.issues??=[]).map((x,i)=>`<div class="rpit"><div class="hd2"><b>Kendala ${i+1}</b><button type="button" class="x2" data-rmi="${i}" aria-label="Hapus">×</button></div><textarea data-is="${i}" data-f="text" maxlength="500" placeholder="Kendala, misal hujan deras mulai pukul 14.00">${esc(x.text)}</textarea><input type="text" data-is="${i}" data-f="impact" maxlength="200" placeholder="Dampak, misal grid A9 tidak terbang" value="${esc(x.impact)}"><textarea data-is="${i}" data-f="action" maxlength="500" placeholder="Tindak lanjut / solusi">${esc(x.action)}</textarea><label class="ks">Status <select data-is="${i}" data-f="status">${ISS.map(([k,l])=>`<option value="${k}"${x.status===k?' selected':''}>${l}</option>`).join('')}</select></label></div>`).join('');
   $('#rpExtra').innerHTML=r.extra.map((x,i)=>`<div class="rpit"><div class="hd2"><b>Pekerjaan lain ${i+1}</b><button type="button" class="x2" data-rmx="${i}" aria-label="Hapus">×</button></div><input type="text" data-xt="${i}" maxlength="80" placeholder="Judul, misal PENGAMATAN BENCHMARK" value="${esc(x.title)}"><textarea data-xx="${i}" maxlength="1500" placeholder="Uraian">${esc(x.text)}</textarea></div>`).join('');
   const mp=r.manpower||autoMan(d);$('#rpMan').innerHTML=(mp.length?`<div class="mrow ks"><span>Jabatan</span><span>Jumlah</span><span>Keterangan</span><span></span></div>`:'')+mp.map((x,i)=>`<div class="mrow"><input type="text" data-mr="${i}" data-f="role" list="roleList" value="${esc(x.role)}" aria-label="Jabatan"><input type="number" min="0" max="999" data-mr="${i}" data-f="count" value="${x.count}" aria-label="Jumlah"><input type="text" data-mr="${i}" data-f="note" value="${esc(x.note||'')}" aria-label="Keterangan"><button type="button" class="x2" data-rmm="${i}" aria-label="Hapus">×</button></div>`).join('')||'<p class="empty">Belum ada personel bertugas di tanggal ini.</p>';
@@ -1227,6 +1231,12 @@ function autoLines(d,ty){const ts=tasksOn(d).filter(t=>t.type===ty),ok=ts.filter
     else L.push(`Terlaksana ${TY[ty].toLowerCase()} ${ok.length} titik: ${ids(ok)}.`)}
   for(const t of no)L.push(`Tidak terlaksana ${t.target}${t.note?` (${t.note})`:''}${t.re?`, dijadwalkan ulang ke ${fmtLong(t.re)}`:''}.`);
   if(wt.length)L.push(`${d<=today()?'Belum dilaporkan':'Rencana'}: ${ids(wt)}.`);return L}
+// next working day after d that has tasks (up to 14 days ahead), with one line per person in work order
+function nextPlan(d){let nd=null;for(let i=1;i<=14&&!nd;i++){const x=addDays(d,i);if(tasksOn(x).length)nd=x}
+  if(!nd)return{date:addDays(d,1),lines:[]};
+  const lines=[...new Set(tasksOn(nd).map(t=>t.person))].sort((a,b)=>nat(pname(a),pname(b))).map(pid=>{const g=[];for(const t of seq(nd,pid)){const l=g[g.length-1];if(l&&l.ty===t.type)l.ids.push(t.target);else g.push({ty:t.type,ids:[t.target]})}
+    const rl=(person(pid).role||'').trim();return `${pname(pid)}${rl?` (${rl})`:''}: ${g.map(x=>`${TY[x.ty]} ${x.ids.join(', ')}`).join(', lalu ')}.`});
+  return{date:nd,lines}}
 const autoPel=(d,ty)=>[...new Set(tasksOn(d).filter(t=>t.type===ty).map(t=>pname(t.person)))].join(', ');
 function repWork(d,r){const l=tasksOn(d),out=[];let n=0;const bd=r.body||{},pl=r.pel||{};
   for(const ty of TORD){const has=l.some(t=>t.type===ty);if(!has&&!r.notes[ty]&&!(bd[ty]||'').trim())continue;n++;
@@ -1269,7 +1279,7 @@ async function repMap(d){const key=d+'|'+curBase+'|'+Object.values(tasks).filter
 // form events
 const rpF=$('#rpForm');
 rpF.addEventListener('input',e=>{const r=RP.draft;if(!r)return;const t=e.target,ds=t.dataset;
-  if(t.id==='rpBrief')r.briefing=t.value;else if(t.id==='rpClose')r.closing=t.value;else if(t.id==='rpDocTitle')r.docTitle=t.value;
+  if(t.id==='rpBrief')r.briefing=t.value;else if(t.id==='rpNextTx')r.next=t.value;else if(t.id==='rpClose')r.closing=t.value;else if(t.id==='rpDocTitle')r.docTitle=t.value;
   else if(ds.rt!=null)r.times[+ds.rt]=t.value;else if(ds.ti)r.titles[ds.ti]=t.value;else if(ds.bd){(r.body??={})[ds.bd]=t.value}else if(ds.pl){(r.pel??={})[ds.pl]=t.value}else if(ds.nt)r.notes[ds.nt]=t.value;
   else if(ds.is!=null)r.issues[+ds.is][ds.f]=t.value;
   else if(ds.xt!=null)r.extra[+ds.xt].title=t.value;else if(ds.xx!=null)r.extra[+ds.xx].text=t.value;
@@ -1281,6 +1291,7 @@ rpF.addEventListener('click',e=>{const r=RP.draft;if(!r)return;const b=e.target.
   if(ds.wx){r.weather[ds.wx]=r.weather[ds.wx]===ds.v?'':ds.v}
   else if(ds.bdcopy){(r.body??={})[ds.bdcopy]=autoLines(sel.date,ds.bdcopy).join('\n')||' ';if(!(r.pel??={})[ds.bdcopy])r.pel[ds.bdcopy]=autoPel(sel.date,ds.bdcopy)}
   else if(ds.bdauto){r.body[ds.bdauto]='';r.pel[ds.bdauto]=''}
+  else if(b.id==='rpNextCopy')r.next=nextPlan(sel.date).lines.join('\n')||' ';else if(b.id==='rpNextAuto')r.next='';
   else if(ds.rmi!=null)r.issues.splice(+ds.rmi,1);else if(b.id==='rpIssAdd')(r.issues??=[]).push({text:'',impact:'',action:'',status:'belum'});
   else if(b.id==='rpIssAuto'){const has=new Set((r.issues??=[]).map(x=>x.text));let k=0;for(const t of tasksOn(sel.date).filter(t=>t.status==='tidak')){const tx=`${TY[t.type]} ${t.target} tidak terlaksana${t.note?': '+t.note:''}`;if(has.has(tx))continue;has.add(tx);k++;
       r.issues.push({text:tx,impact:`Target ${t.target} mundur dari jadwal`,action:t.re?`Dijadwalkan ulang ke ${fmtLong(t.re)}`:'',status:t.re?'proses':'belum'})}toast(k?`${k} kendala ditambahkan`:'Tidak ada tugas berstatus Tidak yang baru')}
@@ -1310,6 +1321,8 @@ async function renderRepDoc(){if(view!=='rep'||!P)return;const tok=++rpTok,d=sel
   const mh=repMapH(),mH=Math.min(560,640*mh/1300),mW=Math.round(mH*1300/mh);
   box(`<div class="rsec"><h5>${wk.n+1}. Peta progres</h5><div class="rmap"><div class="mapimg" data-map style="width:${mW}px;height:${Math.round(mH)}px"><div class="ph">Membuat peta progres…</div></div></div><p class="nt" style="text-transform:uppercase">Area hijau telah terakuisisi sebelumnya, kuning terakuisisi hari ini, garis merah belum terakuisisi.</p></div>`);
   box(`<div class="rsec"><h5>${wk.n+2}. Statistik progres</h5><table class="rstat"><thead><tr><th>Pekerjaan</th><th>Target</th><th>s.d. kemarin</th><th>Hari ini</th><th>s.d. hari ini</th><th>Progres</th></tr></thead><tbody>${st.map(x=>`<tr><td>${TY[x.ty]}</td><td class="n">${x.total} ${x.ty==='terbang'?'grid':'titik'}</td><td class="n">${x.before}</td><td class="n">${x.today}</td><td class="n">${x.done}</td><td><div style="display:flex;gap:6px;align-items:center"><div class="rbar" style="flex:1"><i style="width:${x.pct}%"></i></div><b>${x.pct.toLocaleString('id-ID',{maximumFractionDigits:2})}%</b></div></td></tr>`).join('')}</tbody></table><p class="nt"><b>Progres gabungan s.d. ${esc(fmtShort(d))}: ${sumAll?(dnAll/sumAll*100).toLocaleString('id-ID',{maximumFractionDigits:2}):0}%</b> (${dnAll} dari ${sumAll} target)</p></div>`);
+  {const np=nextPlan(d),mt=(r.next||'').trim(),ls=mt?mt.split('\n').map(x=>x.trim()).filter(Boolean):np.lines;
+    box(`<div class="rsec"><h5>${wk.n+3}. Rencana pekerjaan ${np.date===addDays(d,1)?'besok':'berikutnya'} (${esc(fmtLong(np.date))})</h5>${ls.length?ls.map(x=>`<p class="nt">${esc(x)}</p>`).join(''):'<p class="nt">Belum ada rencana pekerjaan.</p>'}</div>`)}
   if(r.closing)box(`<p>${esc(r.closing).replace(/\n/g,'<br>')}</p>`);
   const iss=(r.issues||[]).filter(x=>x.text.trim()),isl=Object.fromEntries(ISS);
   free(`<div class="rhd">KENDALA DAN TINDAK LANJUT</div><table class="rman rkd"><thead><tr><th style="width:30px">No</th><th>Kendala</th><th>Dampak</th><th>Tindak lanjut</th><th style="width:112px">Status</th></tr></thead><tbody>${iss.length?iss.map((x,i)=>`<tr><td style="text-align:center">${i+1}</td><td>${esc(x.text).replace(/\n/g,'<br>')}</td><td>${esc(x.impact)}</td><td>${esc(x.action).replace(/\n/g,'<br>')}</td><td class="s-${x.status}">${isl[x.status]||''}</td></tr>`).join(''):'<tr><td colspan="5" style="text-align:center;font-style:italic">Tidak ada kendala.</td></tr>'}</tbody></table>`);

@@ -162,6 +162,7 @@ export function cleanReport(b) {
     issues: arr(b.issues, 15).map(x => ({ text: str(x?.text, 500), impact: str(x?.impact, 200), action: str(x?.action, 500), status: ['belum', 'proses', 'selesai'].includes(x?.status) ? x.status : 'belum' })).filter(x => x.text),
     manpower: b.manpower === null ? null : arr(b.manpower, 30).map(x => ({ role: str(x?.role, 60), count: Math.max(0, Math.min(999, Math.round(Number(x?.count) || 0))), note: str(x?.note, 100) })).filter(x => x.role),
     docs: arr(b.docs, 40).map(x => ({ title: str(x?.title, 80), link: durl(x?.link), note: str(x?.note, 300) })).filter(x => x.title || x.link),
+    next: str(b.next, 2000),
     closing: str(b.closing, 600),
     docTitle: str(b.docTitle, 80),
   };
