@@ -270,6 +270,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .site .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding-top:18px;padding-bottom:22px;font-size:13px;color:var(--mute)}
 .site img{height:30px;width:auto}
 .site b{color:var(--ink)}
+.site .cpy{margin-left:auto}@media(max-width:760px){.site .cpy{margin-left:0;flex-basis:100%}}
 /* point editor */
 .editing .side>.card:not(#ptEdit){display:none}
 .pe{display:grid;gap:6px;max-height:min(58vh,560px);overflow:auto;margin:10px 0;padding-right:4px}
@@ -495,7 +496,7 @@ dialog .dlg h2{color:var(--navy)}
     </section>
   </div>
 </div>
-<footer class="site"><div class="wrap"><img src="assets/altimetri-mark.png" alt="" width="30" height="30"><span><b>Altimetri Spasial Teknologi</b> · Track Survei, sistem pemantauan rencana dan progres survei foto udara</span></div></footer>
+<footer class="site"><div class="wrap"><img src="assets/altimetri-mark.png" alt="" width="30" height="30"><span><b>Altimetri Spasial Teknologi</b> · Track Survei, sistem pemantauan rencana dan progres survei foto udara</span><span class="cpy">© <span id="cpyY">2026</span> Altimetri Spasial Teknologi. Hak cipta dilindungi · Dikembangkan oleh <b>Deden</b></span></div></footer>
 
 <dialog id="dLogin"><form class="dlg" id="fLogin" method="dialog">
   <h2>Masuk admin</h2>
@@ -1438,6 +1439,7 @@ window.addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!lastLoad||Date.now()-lastLoad>30000))poll()});
 
 /* ---------- boot ---------- */
+$('#cpyY').textContent=new Date().getFullYear();
 (async()=>{try{me=await api('auth');me.logged=!!me.admin}catch(e){}applyAdmin();
   if(!me.configured)$('#bLogin').title='Login admin belum diatur di Vercel (ADMIN_USERNAME / ADMIN_PASSWORD)';
   route();await loadList();pollT=setTimeout(poll,60000)})();
