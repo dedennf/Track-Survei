@@ -23,7 +23,7 @@ export default handler({
   },
   // Create project (admin).
   POST: async req => {
-    const by = requireAdmin(req);
+    const by = await requireAdmin(req);
     const meta = cleanMeta(req.body), geo = cleanGeo(req.body.geo);
     const team = cleanTeam(req.body.team?.length ? req.body.team : [{ name: 'Personel 1' }, { name: 'Personel 2' }, { name: 'Personel 3' }]);
     const id = newId(meta.name), now = Date.now();
@@ -33,12 +33,14 @@ export default handler({
     await store.saveProject(p);
     await store.saveGeo(id, geo);
     if (logo) await store.saveLogo(id, logo);
+    // a database account gets access to the project it created
+    if (!req.ss.owner) { const acc = await store.getUser(req.ss.u); if (acc) { acc.projects = [...new Set([...(acc.projects || []), id])]; await store.saveUser(acc); } }
     return { project: p };
   },
   // Update name/team/(optionally) geometry (admin).
   PUT: async req => {
-    const by = requireAdmin(req);
     const id = String(req.query.id || '');
+    const by = await requireAdmin(req, id);
     const p = await store.getProject(id);
     if (!p) throw new HttpError(404, 'Project tidak ditemukan');
     const b = req.body;let geo = null;
@@ -56,9 +58,10 @@ export default handler({
     return { project: p };
   },
   DELETE: async req => {
-    requireAdmin(req);
     const id = String(req.query.id || '');
+    await requireAdmin(req, id);
     await store.deleteProject(id);
+    for (const a of await store.listUsers()) if ((a.projects || []).includes(id)) { a.projects = a.projects.filter(x => x !== id); await store.saveUser(a); }
     return { ok: true };
   },
 });

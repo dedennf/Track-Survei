@@ -3,7 +3,8 @@
 // Keys: tsv:projects (hash id -> project JSON), tsv:geo:<id> (KML geometry JSON),
 //       tsv:tasks:<id> (hash taskId -> task JSON), tsv:login:<ip> (login attempt counter),
 //       tsv:logo:<id> (map sheet logo as a data URI, loaded only when exporting),
-//       tsv:fin:<id> (project finance JSON, admin only), tsv:rep:<id> (hash date -> daily report JSON).
+//       tsv:fin:<id> (project finance JSON, admin only), tsv:rep:<id> (hash date -> daily report JSON),
+//       tsv:users (hash username -> account JSON with scrypt hash, never sent to the browser).
 
 const R_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
 const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
@@ -27,7 +28,7 @@ async function pipe(cmds) {
 const one = async (...c) => (await pipe([c]))[0];
 const hvals = a => { const o = []; if (Array.isArray(a)) for (let i = 1; i < a.length; i += 2) o.push(a[i]); else if (a) o.push(...Object.values(a)); return o; };
 const pj = s => { try { return JSON.parse(s); } catch { return null; } };
-const K = { projects: 'tsv:projects', geo: id => 'tsv:geo:' + id, tasks: id => 'tsv:tasks:' + id, login: ip => 'tsv:login:' + ip, logo: id => 'tsv:logo:' + id, fin: id => 'tsv:fin:' + id, rep: id => 'tsv:rep:' + id };
+const K = { projects: 'tsv:projects', geo: id => 'tsv:geo:' + id, tasks: id => 'tsv:tasks:' + id, login: ip => 'tsv:login:' + ip, logo: id => 'tsv:logo:' + id, fin: id => 'tsv:fin:' + id, rep: id => 'tsv:rep:' + id, users: 'tsv:users' };
 
 const redis = {
   async listProjects() { return hvals(await one('HGETALL', K.projects)).map(pj).filter(Boolean); },
@@ -54,10 +55,14 @@ const redis = {
   async removeTasks(id, ids) { if (ids.length) await one('HDEL', K.tasks(id), ...ids); },
   async loginHit(ip) { const [n, ttl] = await pipe([['INCR', K.login(ip)], ['TTL', K.login(ip)]]); if (ttl < 0) await one('EXPIRE', K.login(ip), 900); return Number(n) || 0; },
   async loginReset(ip) { await one('DEL', K.login(ip)); },
+  async listUsers() { return hvals(await one('HGETALL', K.users)).map(pj).filter(Boolean); },
+  async getUser(u) { return pj(await one('HGET', K.users, u)); },
+  async saveUser(a) { await one('HSET', K.users, a.u, JSON.stringify(a)); },
+  async deleteUser(u) { await one('HDEL', K.users, u); },
 };
 
 /* ---------- memory (local dev only) ---------- */
-const M = globalThis.__tsvMem || (globalThis.__tsvMem = { projects: new Map(), geo: new Map(), tasks: new Map(), login: new Map(), logo: new Map(), fin: new Map(), rep: new Map() });
+const M = globalThis.__tsvMem || (globalThis.__tsvMem = { projects: new Map(), geo: new Map(), tasks: new Map(), login: new Map(), logo: new Map(), fin: new Map(), rep: new Map(), users: new Map() });
 const clone = v => v == null ? v : JSON.parse(JSON.stringify(v));
 const memory = {
   async listProjects() { return [...M.projects.values()].map(clone).sort((a, b) => b.updated - a.updated); },
@@ -80,6 +85,10 @@ const memory = {
   async removeTasks(id, ids) { for (const x of ids) M.tasks.get(id)?.delete(x); },
   async loginHit(ip) { const v = M.login.get(ip); const now = Date.now(); const n = v && v.reset > now ? v.n + 1 : 1; M.login.set(ip, { n, reset: v && v.reset > now ? v.reset : now + 9e5 }); return n; },
   async loginReset(ip) { M.login.delete(ip); },
+  async listUsers() { return [...M.users.values()].map(clone); },
+  async getUser(u) { return clone(M.users.get(u)) || null; },
+  async saveUser(a) { M.users.set(a.u, clone(a)); },
+  async deleteUser(u) { M.users.delete(u); },
 };
 
 export const store = MEMORY ? memory : redis;

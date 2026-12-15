@@ -11,16 +11,17 @@ export default handler({
     return { report: await store.getReport(id, day(req.query.date)) };
   },
   PUT: async req => {
-    const by = requireAdmin(req);
     const id = String(req.query.id || ''), d = day(req.query.date);
+    const by = await requireAdmin(req, id);
     if (!(await store.getProject(id))) throw new HttpError(404, 'Project tidak ditemukan');
     const report = { ...cleanReport(req.body), updated: Date.now(), by };
     await store.saveReport(id, d, report);
     return { report };
   },
   DELETE: async req => {
-    requireAdmin(req);
-    await store.deleteReport(String(req.query.id || ''), day(req.query.date));
+    const id = String(req.query.id || '');
+    await requireAdmin(req, id);
+    await store.deleteReport(id, day(req.query.date));
     return { ok: true };
   },
 });

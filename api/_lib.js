@@ -2,7 +2,7 @@
 // Files in /api that start with "_" are not exposed as routes by Vercel.
 import crypto from 'node:crypto';
 
-import { HttpError } from './_store.js';
+import { HttpError, store } from './_store.js';
 export { HttpError, store, storeName } from './_store.js';
 export const parseJ = s => { try { return JSON.parse(s); } catch { return null; } };
 
@@ -22,20 +22,31 @@ const b64u = b => Buffer.from(b).toString('base64url');
 const hmac = s => crypto.createHmac('sha256', secret()).update(s).digest('base64url');
 const sameStr = (a, b) => crypto.timingSafeEqual(crypto.createHash('sha256').update(String(a)).digest(), crypto.createHash('sha256').update(String(b)).digest());
 
-export function checkPassword(u, p) {
+// Owner accounts come from env (ADMIN_USERNAME/ADMIN_PASSWORD or ADMIN_USERS): full access, manage accounts.
+// Extra accounts are stored in the database (tsv:users), with a scrypt hash and a list of project ids they manage.
+export function checkEnvPassword(u, p) {
   const all = users(); let ok = false;
   for (const [name, pass] of Object.entries(all)) if (sameStr(name, u) & sameStr(pass, p)) ok = true;
   return ok;
 }
+export const isEnvUser = u => Object.prototype.hasOwnProperty.call(users(), u);
+export const hashPw = (pw, salt = crypto.randomBytes(16).toString('hex')) => ({ salt, hash: crypto.scryptSync(String(pw), salt, 32).toString('hex') });
+export const checkDbPassword = (acc, pw) => !!acc && sameStr(hashPw(pw, acc.salt).hash, acc.hash);
+export const USER_RE = /^[a-z0-9._-]{3,32}$/;
+export function cleanPw(pw) { pw = String(pw || ''); if (pw.length < 8 || pw.length > 128) throw new HttpError(400, 'Password minimal 8 karakter'); return pw; }
 export const SESSION_DAYS = 7;
-export function makeToken(u) { const body = b64u(JSON.stringify({ u, exp: Date.now() + SESSION_DAYS * 864e5 })); return body + '.' + hmac(body); }
-function readToken(t) {
+export function makeToken(u, s) { const body = b64u(JSON.stringify({ u, s: s || undefined, exp: Date.now() + SESSION_DAYS * 864e5 })); return body + '.' + hmac(body); }
+async function readToken(t) {
   if (!t || typeof t !== 'string') return null;
   const [body, sig] = t.split('.');
   if (!body || !sig || !sameStr(sig, hmac(body))) return null;
   const v = parseJ(Buffer.from(body, 'base64url').toString());
-  if (!v || !v.u || v.exp < Date.now() || !(v.u in users())) return null;
-  return v.u;
+  if (!v || !v.u || v.exp < Date.now()) return null;
+  if (isEnvUser(v.u)) return { u: v.u, name: v.u, owner: true, projects: null };
+  if (!v.s) return null;
+  const acc = await store.getUser(v.u);
+  if (!acc || acc.stamp !== v.s) return null; // deleted account or password changed
+  return { u: acc.u, name: acc.name || acc.u, owner: false, projects: acc.projects || [] };
 }
 export function cookies(req) {
   const o = {};
@@ -43,8 +54,17 @@ export function cookies(req) {
   return o;
 }
 export const COOKIE = 'tsv_sess';
-export const adminUser = req => readToken(cookies(req)[COOKIE]);
-export function requireAdmin(req) { const u = adminUser(req); if (!u) throw new HttpError(401, 'Perlu masuk sebagai admin'); return u; }
+export const session = req => readToken(cookies(req)[COOKIE]);
+export const canProject = (ss, id) => !!ss && (ss.owner || ss.projects.includes(id));
+// Returns the username for "by" fields. With a project id, also checks the account may manage that project.
+export async function requireAdmin(req, pid) {
+  const ss = await session(req);
+  if (!ss) throw new HttpError(401, 'Perlu masuk sebagai admin');
+  if (pid !== undefined && !canProject(ss, pid)) throw new HttpError(403, 'Akun ini tidak punya akses ke project ini. Minta admin utama menambahkan aksesnya.');
+  req.ss = ss;
+  return ss.u;
+}
+export async function requireOwner(req) { const ss = await session(req); if (!ss) throw new HttpError(401, 'Perlu masuk sebagai admin'); if (!ss.owner) throw new HttpError(403, 'Hanya admin utama yang bisa mengelola akun'); return ss; }
 export function sessionCookie(token, maxAge) {
   const secure = process.env.VERCEL || process.env.NODE_ENV === 'production' ? '; Secure' : '';
   return `${COOKIE}=${token ? encodeURIComponent(token) : ''}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;

@@ -4,8 +4,8 @@ import { handler, HttpError, store, requireAdmin, cleanTask, targetsOf } from '.
 // so two admins editing different tasks never overwrite each other.
 export default handler({
   POST: async req => {
-    const by = requireAdmin(req);
     const id = String(req.query.id || '');
+    const by = await requireAdmin(req, id);
     const [project, geo] = await Promise.all([store.getProject(id), store.getGeo(id)]);
     if (!project || !geo) throw new HttpError(404, 'Project tidak ditemukan');
     const tg = targetsOf(geo);

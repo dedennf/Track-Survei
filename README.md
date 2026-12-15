@@ -67,6 +67,8 @@ Vercel → project → **Settings → Environment Variables**, tambahkan (contoh
 | `ADMIN_USERS` | `deden:passA,rina:passB` | Opsional, untuk lebih dari satu admin |
 | `AUTH_SECRET` | (teks acak ≥ 32 karakter) | Kunci tanda tangan sesi. Mengganti nilainya membuat semua admin ter-logout |
 
+Akun dari Environment Variables adalah **admin utama**: akses semua project dan bisa membuka **Kelola akun** di header. Dari situ admin utama bisa menambah akun admin lain tanpa redeploy. Akun tambahan punya hak admin penuh (jadwal, status, laporan harian, keuangan, edit dan hapus project) tetapi hanya untuk project yang dicentang, project yang dibuatnya sendiri otomatis masuk aksesnya, dan di project lain hanya bisa melihat. Password akun tambahan disimpan sebagai hash scrypt di Redis (`tsv:users`), bisa direset admin utama (sesi lama langsung keluar) atau diganti sendiri lewat tombol **Akun**.
+
 Untuk mengganti username atau password, ubah nilainya di sana lalu **Redeploy**. Sesi login berlaku 7 hari. Setelah 10 kali salah password, login dari alamat IP yang sama dikunci 15 menit.
 
 ### 3. Deploy ulang

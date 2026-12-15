@@ -60,7 +60,10 @@ h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top
 .conn.ok i{background:#4ade80}.conn.err i{background:#ff6b5e}
 .hbtn{min-height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font-size:14px;font-weight:500}
 .hbtn:hover{background:rgba(255,255,255,.18)}
-.viewer .adm{display:none!important}
+.viewer .adm{display:none!important}.anon .lg{display:none!important}
+.acl{display:grid;gap:8px;max-height:260px;overflow:auto}.acr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1px solid var(--line,#dfe4ee);border-radius:12px;padding:10px 12px}.acr b{display:block}.acr .ks{font-size:12.5px}.acr .row{gap:6px}
+.pchk{display:grid;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--line,#dfe4ee);border-radius:12px;padding:8px 12px}.pchk label{display:flex!important;flex-direction:row;justify-content:flex-start;gap:10px;align-items:center;font-weight:500;margin:0;color:inherit}.pchk input{width:18px!important;height:18px;margin:0;flex:none}
+.accf{border-top:1px solid var(--line,#dfe4ee);padding-top:14px;display:grid;gap:12px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:14px;padding:22px 0 0}
 .kpis>div{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:var(--shadow);border-top:4px solid var(--kc,var(--blue))}
 .kl{font-size:14px;color:var(--mute);font-weight:500}
@@ -356,7 +359,8 @@ dialog .dlg h2{color:var(--navy)}
   <select id="projSel" aria-label="Pilih project"></select>
   <button class="tbtn" data-act="refresh">Muat ulang</button>
   <button class="tbtn pri" data-act="login" id="bLogin">Masuk admin</button>
-  <button class="tbtn adm" data-act="logout" id="bLogout">Keluar</button>
+  <button class="tbtn lg" data-act="acc" id="bAcc" title="Kelola akun admin">Akun</button>
+  <button class="tbtn lg" data-act="logout" id="bLogout">Keluar</button>
 </div></header>
 <section class="hero"><div class="wrap">
   <div class="hd">
@@ -501,6 +505,31 @@ dialog .dlg h2{color:var(--navy)}
   <div class="acts2"><button type="button" class="btn" data-close>Batal</button><button class="btn pri" type="submit">Masuk</button></div>
 </form></dialog>
 
+<dialog id="dAcc"><form class="dlg" id="fAcc" method="dialog" style="width:min(620px,92vw)">
+  <h2>Akun admin</h2>
+  <div id="accOwner">
+    <p class="ks">Setiap akun punya hak admin penuh (jadwal, status, laporan harian, keuangan, edit dan hapus project) tetapi hanya untuk project yang dicentang. Project yang dibuat akun itu otomatis masuk aksesnya. Hanya admin utama yang bisa mengelola akun.</p>
+    <div class="acl" id="accList"></div>
+    <div class="accf">
+      <h3 id="accFT" style="margin:0">Tambah akun</h3>
+      <div class="row" style="gap:12px;flex-wrap:wrap"><label style="flex:1;min-width:180px">Username<input type="text" id="aU" maxlength="32" autocomplete="off" placeholder="contoh: rina.pilot"></label><label style="flex:1;min-width:180px">Nama<input type="text" id="aN" maxlength="60" placeholder="Rina Wulandari"></label></div>
+      <label><span id="aPL">Password (minimal 8 karakter)</span><input type="password" id="aP" maxlength="128" autocomplete="new-password"></label>
+      <div><div class="row" style="justify-content:space-between"><b style="font-size:14px">Akses project</b><button type="button" class="btn sm2" id="aAll">Pilih semua</button></div><div class="pchk" id="aProj"></div></div>
+      <p class="derr" id="accErr" hidden></p>
+      <div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" id="aCancel" hidden>Batal edit</button><button type="button" class="btn pri" id="aSave">Tambah akun</button></div>
+    </div>
+  </div>
+  <div id="accSelf" hidden>
+    <p class="ks" id="accInfo"></p>
+    <label>Password lama<input type="password" id="sOld" autocomplete="current-password"></label>
+    <label>Password baru (minimal 8 karakter)<input type="password" id="sNew" autocomplete="new-password" maxlength="128"></label>
+    <label>Ulangi password baru<input type="password" id="sNew2" autocomplete="new-password" maxlength="128"></label>
+    <p class="derr" id="sErr" hidden></p>
+    <div class="row" style="justify-content:flex-end"><button type="button" class="btn pri" id="sSave">Ganti password</button></div>
+  </div>
+  <div class="acts2"><button type="button" class="btn" data-close>Tutup</button></div>
+</form></dialog>
+
 <dialog id="dProj"><form class="dlg" id="fProj" method="dialog">
   <h2 id="pTitle">Project baru</h2>
   <label>Nama project<input type="text" id="pName" maxlength="80" required placeholder="Survei foto udara AOI …"></label>
@@ -575,7 +604,7 @@ const fmtDM=s=>parse(s).toLocaleDateString('id-ID',{day:'numeric',month:'short'}
 const rel=s=>{const n=Math.round((parse(s)-parse(today()))/864e5);return n===0?'Hari ini':n===1?'Besok':n===-1?'Kemarin':n>0?n+' hari lagi':(-n)+' hari lalu'};
 const hm=d=>d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
 
-let me={admin:false,user:null,configured:true},projects=[],P=null,G=null,tasks={},IX={},pending={},saving=false,saveT=0,pollT=0,lastLoad=null;
+let me={admin:false,logged:false,owner:false,projects:[],user:null,configured:true},projects=[],P=null,G=null,tasks={},IX={},pending={},saving=false,saveT=0,pollT=0,lastLoad=null;
 let sel={date:addDays(today(),1),person:null,type:'pasang',filter:'semua'};
 try{const p=JSON.parse(localStorage.getItem(PK)||'{}');if(TY[p.type])sel.type=p.type}catch(e){}
 const savePref=()=>{try{localStorage.setItem(PK,JSON.stringify({type:sel.type}))}catch(e){}};
@@ -585,7 +614,7 @@ function setConn(cls,msg){const c=$('#conn');c.className='conn '+cls;c.querySele
 /* ---------- API ---------- */
 async function api(path,opt={}){const r=await fetch('/api/'+path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})},credentials:'same-origin',cache:'no-store',body:opt.body&&typeof opt.body!=='string'?JSON.stringify(opt.body):opt.body});
   let j=null;try{j=await r.json()}catch(e){}
-  if(r.status===401&&me.admin&&path!=='auth'){me.admin=false;applyAdmin();toast('Sesi admin berakhir, silakan masuk lagi')}
+  if(r.status===401&&me.logged&&path!=='auth'){me.admin=me.logged=false;applyAdmin();toast('Sesi admin berakhir, silakan masuk lagi')}
   if(!r.ok){const e=new Error(j&&j.error||('HTTP '+r.status));e.status=r.status;throw e}return j}
 
 /* ---------- team & geometry ---------- */
@@ -631,7 +660,7 @@ const stText=st=>st.s==='belum'?'belum dijadwalkan':st.s==='selesai'?'terlaksana
 /* ---------- saving (admin) ---------- */
 const nPending=()=>Object.keys(pending).length;
 function connAdmin(){if(saving)return setConn('','Menyimpan…');if(nPending())return setConn('',nPending()+' perubahan menunggu disimpan…');setConn('ok',`Admin (${me.user}) · tersimpan ${hm(lastLoad||new Date())}`)}
-function connView(){setConn('ok','Mode pantau (hanya lihat)'+(lastLoad?' · diperbarui '+hm(lastLoad):''))}
+function connView(){setConn('ok',(me.logged?`${me.user}: tidak punya akses edit project ini · hanya lihat`:'Mode pantau (hanya lihat)')+(lastLoad?' · diperbarui '+hm(lastLoad):''))}
 const connNow=()=>me.admin?connAdmin():connView();
 function queue(ms=800){connAdmin();clearTimeout(saveT);saveT=setTimeout(flush,ms)}
 async function flush(){if(!me.admin||!P)return;if(saving)return queue(600);if(!nPending())return connAdmin();
@@ -679,14 +708,14 @@ async function loadProject(id,keepView){
     P=r;if(fresh){G=buildGeo(r.geo);mapBuilt=false}
     const o={};for(const t of r.tasks)o[t.id]=t;for(const[k,t]of Object.entries(pending)){if(t)o[k]=t;else delete o[k]}tasks=o;
     if(!activeTeam().some(p=>p.id===sel.person))sel.person=activeTeam()[0]?.id||null;
-    lastLoad=new Date();connNow();showProject();if(fresh&&!keepView)fitMap()}
+    lastLoad=new Date();if(syncAdmin())applyAdmin();connNow();showProject();if(fresh&&!keepView)fitMap()}
   catch(e){if(e.status===404){toast('Project tidak ditemukan');location.hash='#/';return}setConn('err','Gagal memuat project: '+e.message)}}
-async function poll(){clearTimeout(pollT);if(!document.hidden&&!PE){if(P&&!saving&&!nPending())await loadProject(P.project.id,true);else if(!P)await loadList()}pollT=setTimeout(poll,60000)}
+async function poll(){clearTimeout(pollT);if(!document.hidden&&!PE){if(me.logged&&!me.owner){try{const a=await api('auth');if(!a.admin){me.logged=false;applyAdmin()}else{me.projects=a.projects;if(syncAdmin())applyAdmin()}}catch(e){}}if(P&&!saving&&!nPending())await loadProject(P.project.id,true);else if(!P)await loadList()}pollT=setTimeout(poll,60000)}
 
 /* ---------- routing ---------- */
 function route(){if(PE)endEdit(true);const m=location.hash.match(/^#\/p\/([\w-]+)/);
   if(m){if(!P||P.project.id!==m[1]){P=null;G=null;tasks={};pending={};FIN=null;finPid=null;finReset();setTab('prog');$('#home').hidden=true;$('#proj').hidden=false;setConn('','Memuat project…')}loadProject(m[1])}
-  else{P=null;G=null;showHome();loadList()}}
+  else{P=null;G=null;if(syncAdmin())applyAdmin();showHome();loadList()}}
 function showHome(){if(PE)endEdit(true);document.body.classList.add('home');$('#home').hidden=false;$('#proj').hidden=true;$('#dnav').hidden=true;$('#bEdit').hidden=true;$('#bPts').hidden=true;$('#crumb2').textContent='';$('#title').textContent='Monitoring rencana & progres survei foto udara';$('#sub').textContent='Jadwal harian tim, peta kerja, dan realisasi pemasangan, pengukuran CP/BM serta terbang per grid untuk setiap project.';renderSel();renderHome();document.title='Track Survei · Altimetri Spasial Teknologi'}
 function showProject(){document.body.classList.remove('home');$('#home').hidden=true;$('#proj').hidden=false;$('#dnav').hidden=false;$('#bEdit').hidden=!me.admin;$('#bPts').hidden=!me.admin;$('#crumb2').textContent=' / Project';
   const p=P.project,c=p.counts||{};$('#title').textContent=p.name;
@@ -835,8 +864,34 @@ function parseKml(text){const doc=new DOMParser().parseFromString(text,'applicat
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
 function openLogin(){$('#lErr').hidden=true;$('#lPass').value='';$('#dLogin').showModal();$('#lUser').focus()}
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;$('#lErr').hidden=true;
-  try{const r=await api('auth',{method:'POST',body:{username:$('#lUser').value,password:$('#lPass').value}});me={...me,...r};$('#dLogin').close();applyAdmin();toast('Masuk sebagai '+r.user)}
+  try{const r=await api('auth',{method:'POST',body:{username:$('#lUser').value,password:$('#lPass').value}});me={...me,...r,logged:true};$('#dLogin').close();applyAdmin();toast('Masuk sebagai '+(r.name||r.user))}
   catch(x){$('#lErr').textContent=x.message;$('#lErr').hidden=false}finally{b.disabled=false}});
+/* ---------- accounts ---------- */
+let ACC={users:[],projects:[],edit:null};
+async function openAcc(){if(!me.logged)return;$('#accOwner').hidden=!me.owner;$('#accSelf').hidden=me.owner;$('#dAcc').showModal();
+  if(!me.owner){$('#accInfo').textContent=`Masuk sebagai ${me.name||me.user} (${me.user}). Akses edit: ${(me.projects||[]).length} project.`;['#sOld','#sNew','#sNew2'].forEach(x=>$(x).value='');$('#sErr').hidden=true;return}
+  accForm(null);$('#accList').innerHTML='<p class="ks">Memuat…</p>';
+  try{const r=await api('users');ACC.users=r.users;ACC.projects=r.projects;accList();accForm(null)}catch(e){$('#accList').innerHTML=`<p class="derr">${esc(e.message)}</p>`}}
+function accList(){const pn=id=>(ACC.projects.find(p=>p.id===id)||{}).name;
+  $('#accList').innerHTML=`<div class="acr"><div><b>${esc(me.user)} <span class="ks">(admin utama)</span></b><span class="ks">Semua project · kelola akun · diatur di Vercel</span></div></div>`+(ACC.users.map(a=>{const ps=a.projects.map(pn).filter(Boolean);
+    return `<div class="acr"><div><b>${esc(a.name||a.u)} <span class="ks">@${esc(a.u)}</span></b><span class="ks">${ps.length?esc(ps.join(', ')):'Belum ada akses project'}</span></div><div class="row"><button type="button" class="btn sm2" data-accedit="${esc(a.u)}">Edit</button><button type="button" class="btn sm2" data-accdel="${esc(a.u)}">Hapus</button></div></div>`}).join('')||'<p class="ks">Belum ada akun tambahan.</p>')}
+function accForm(a){ACC.edit=a?a.u:null;$('#accErr').hidden=true;$('#accFT').textContent=a?`Edit akun @${a.u}`:'Tambah akun';$('#aU').value=a?a.u:'';$('#aU').disabled=!!a;$('#aN').value=a?a.name:'';$('#aP').value='';
+  $('#aPL').textContent=a?'Password baru (kosongkan bila tidak diganti)':'Password (minimal 8 karakter)';$('#aSave').textContent=a?'Simpan perubahan':'Tambah akun';$('#aCancel').hidden=!a;
+  const on=new Set(a?a.projects:(P?[P.project.id]:[]));$('#aProj').innerHTML=ACC.projects.map(p=>`<label><input type="checkbox" value="${esc(p.id)}"${on.has(p.id)?' checked':''}> ${esc(p.name)}</label>`).join('')||'<p class="ks">Belum ada project.</p>'}
+$('#fAcc').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.accedit){accForm(ACC.users.find(x=>x.u===b.dataset.accedit));$('#aN').focus()}
+  else if(b.dataset.accdel){const u=b.dataset.accdel;if(!confirm(`Hapus akun @${u}? Akun ini langsung tidak bisa masuk lagi.`))return;try{await api('users?u='+encodeURIComponent(u),{method:'DELETE'});ACC.users=ACC.users.filter(x=>x.u!==u);if(ACC.edit===u)accForm(null);accList();toast('Akun dihapus')}catch(x){toast(x.message)}}
+  else if(b.id==='aAll'){const cs=[...$('#aProj').querySelectorAll('input')],all=cs.every(c=>c.checked);cs.forEach(c=>c.checked=!all)}
+  else if(b.id==='aCancel')accForm(null);
+  else if(b.id==='aSave'){$('#accErr').hidden=true;const body={name:$('#aN').value.trim(),projects:[...$('#aProj').querySelectorAll('input:checked')].map(c=>c.value)},pw=$('#aP').value;
+    if(!ACC.edit){body.username=$('#aU').value.trim().toLowerCase();body.password=pw}else if(pw)body.password=pw;
+    if(pw&&pw.length<8||!ACC.edit&&!pw){$('#accErr').textContent='Password minimal 8 karakter';$('#accErr').hidden=false;return}
+    b.disabled=true;try{const r=await api(ACC.edit?'users?u='+encodeURIComponent(ACC.edit):'users',{method:ACC.edit?'PUT':'POST',body});const i=ACC.users.findIndex(x=>x.u===r.user.u);if(i>=0)ACC.users[i]=r.user;else ACC.users.push(r.user);
+      ACC.users.sort((x,y)=>x.u.localeCompare(y.u));toast(ACC.edit?'Akun diperbarui'+(pw?', sesi lamanya keluar otomatis':''):`Akun @${r.user.u} dibuat`);accForm(null);accList()}
+    catch(x){$('#accErr').textContent=x.message;$('#accErr').hidden=false}finally{b.disabled=false}}
+  else if(b.id==='sSave'){$('#sErr').hidden=true;const n=$('#sNew').value;const er=m=>{$('#sErr').textContent=m;$('#sErr').hidden=false};
+    if(n.length<8)return er('Password baru minimal 8 karakter');if(n!==$('#sNew2').value)return er('Ulangan password baru tidak sama');
+    b.disabled=true;try{await api('auth',{method:'PUT',body:{old:$('#sOld').value,password:n}});$('#dAcc').close();toast('Password diganti')}catch(x){er(x.message)}finally{b.disabled=false}}});
 let kmlGeo=null,editing=null,logoNew,logoCur='';
 const DEF_ORG='ALTIMETRI SPASIAL TEKNOLOGI',DEF_TITLE='PETA RENCANA KERJA',DEF_SUB='SURVEI FOTO UDARA';
 const logoCache={};async function getLogo(id){if(id in logoCache)return logoCache[id];try{logoCache[id]=(await api('project?id='+encodeURIComponent(id)+'&logo=1')).logo||''}catch(e){return ''}return logoCache[id]}
@@ -870,7 +925,7 @@ $('#fProj').addEventListener('submit',async e=>{e.preventDefault();const b=$('#p
   b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,name:$('#pLn').value,mode}};if(kmlGeo)body.geo=kmlGeo;
   if(mode==='own'&&logoNew!==undefined)body.logo=logoNew;else if(mode!=='own'&&(logoCur||logoNew))body.logo='';
   try{let r;if(editing){r=await api('projects?id='+encodeURIComponent(editing.id),{method:'PUT',body});delete logoCache[editing.id];$('#dProj').close();toast('Project diperbarui');await loadProject(r.project.id,!kmlGeo);loadList()}
-    else{r=await api('projects',{method:'POST',body});$('#dProj').close();toast('Project dibuat');await loadList();location.hash='#/p/'+r.project.id}}
+    else{r=await api('projects',{method:'POST',body});if(!me.owner)me.projects=[...(me.projects||[]),r.project.id];$('#dProj').close();toast('Project dibuat');await loadList();location.hash='#/p/'+r.project.id}}
   catch(x){$('#pErr').textContent=x.message;$('#pErr').hidden=false}finally{b.disabled=false}});
 $('#pDel').addEventListener('click',async()=>{if(!editing)return;const n=prompt(`Hapus project "${editing.name}" beserta semua jadwalnya? Ketik HAPUS untuk konfirmasi.`);if(n!=='HAPUS')return;
   try{await api('projects?id='+encodeURIComponent(editing.id),{method:'DELETE'});$('#dProj').close();toast('Project dihapus');location.hash='#/';await loadList()}catch(x){$('#pErr').textContent=x.message;$('#pErr').hidden=false}});
@@ -887,7 +942,9 @@ $('#fTeam').addEventListener('submit',async e=>{e.preventDefault();if(!tmDraft.s
     if(!activeTeam().some(p=>p.id===sel.person))sel.person=activeTeam()[0]?.id||null;$('#dTeam').close();toast('Tim disimpan');render();loadList()}
   catch(x){$('#tErr').textContent=x.message;$('#tErr').hidden=false}});
 
-function applyAdmin(){if(!me.admin&&view==='fin'){FIN=null;finPid=null;setTab('prog')}document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.admin;$('#bEdit').hidden=!me.admin||!P;$('#bPts').hidden=!me.admin||!P;if(!me.admin&&PE)endEdit(true);$('#bLogout').textContent='Keluar ('+(me.user||'')+')';connNow();if(P)render();else renderHome();if(view==='rep'&&P)renderRep(true)}
+// logged in = has an account; admin = may edit what is on screen (owner, home page, or a project the account manages)
+function syncAdmin(){const was=me.admin;me.admin=!!me.logged&&(me.owner||!P||(me.projects||[]).includes(P.project.id));return was!==me.admin}
+function applyAdmin(){syncAdmin();document.body.classList.toggle('anon',!me.logged);$('#bAcc').textContent=me.owner?'Kelola akun':'Akun';if(!me.admin&&view==='fin'){FIN=null;finPid=null;setTab('prog')}document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.logged;$('#bEdit').hidden=!me.admin||!P;$('#bPts').hidden=!me.admin||!P;if(!me.admin&&PE)endEdit(true);$('#bLogout').textContent='Keluar ('+(me.user||'')+')';connNow();if(P)render();else renderHome();if(view==='rep'&&P)renderRep(true)}
 
 /* ---------- point editor (admin) ---------- */
 let PE=null;
@@ -1370,8 +1427,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   switch(a){case'person':sel.person=v;render();break;case'type':sel.type=v;savePref();render();break;case'tgt':toggle(v);break;case'st':setSt(id,v);break;case'mv':move(id,+v);break;case'tab':setTab(v);break;case'rpcfg':openRpCfg();break;case'rpprint':printRep();break;case'finedit':finEditStart(id);break;case'findel':finDel(id);break;case'fincsv':finCsv();break;case'del':del(id);break;case'resch':resch(id);break;
   case'date':setDate(v);break;case'prev':setDate(addDays(sel.date,-1));break;case'next':setDate(addDays(sel.date,1));break;case'tomorrow':setDate(addDays(today(),1));break;case'flt':sel.filter=v;renderTrack();break;
   case'copy':copyText();break;case'report':copyReport();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'geopdf':geopdf();break;
-  case'refresh':P?loadProject(P.project.id,true):loadList();break;case'login':openLogin();break;
-  case'logout':(async()=>{if(saving||nPending()){await flush();if(nPending()&&!confirm('Ada perubahan yang belum tersimpan. Tetap keluar?'))return}try{await api('auth',{method:'DELETE'})}catch(x){}me={...me,admin:false,user:null};pending={};applyAdmin();toast('Keluar dari mode admin')})();break;
+  case'refresh':P?loadProject(P.project.id,true):loadList();break;case'login':openLogin();break;case'acc':openAcc();break;
+  case'logout':(async()=>{if(saving||nPending()){await flush();if(nPending()&&!confirm('Ada perubahan yang belum tersimpan. Tetap keluar?'))return}try{await api('auth',{method:'DELETE'})}catch(x){}me={...me,admin:false,logged:false,owner:false,projects:[],user:null};pending={};applyAdmin();toast('Keluar dari mode admin')})();break;
   case'newProject':openProject();break;case'editPts':if(P&&!PE)startEdit();break;case'editProject':if(P)openProject(P.project);break;case'team':if(P)openTeam();break}});
 $('#date').addEventListener('change',e=>setDate(e.target.value));
 $('#projSel').addEventListener('change',e=>{location.hash=e.target.value?'#/p/'+e.target.value:'#/'});
@@ -1381,7 +1438,7 @@ window.addEventListener('hashchange',route);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!lastLoad||Date.now()-lastLoad>30000))poll()});
 
 /* ---------- boot ---------- */
-(async()=>{try{me=await api('auth')}catch(e){}applyAdmin();
+(async()=>{try{me=await api('auth');me.logged=!!me.admin}catch(e){}applyAdmin();
   if(!me.configured)$('#bLogin').title='Login admin belum diatur di Vercel (ADMIN_USERNAME / ADMIN_PASSWORD)';
   route();await loadList();pollT=setTimeout(poll,60000)})();
 }
