@@ -88,3 +88,8 @@ Dikerjakan:
 - `session(req)` di `_lib.js` sekarang async dan mengembalikan {u, name, owner, projects}. `requireAdmin(req, pid)` async dan memeriksa akses project (403 bila tidak punya). POST project oleh akun tambahan otomatis menambah id ke `projects` akun itu. DELETE project membersihkan id dari semua akun.
 - `/api/auth`: GET mengembalikan owner/projects, PUT ganti password sendiri (akun tambahan, perlu password lama).
 - Klien: `me.logged` (punya sesi) dibedakan dari `me.admin` (boleh edit layar ini), dihitung di `syncAdmin()`. Kelas body `anon` menyembunyikan elemen `.lg` (tombol Akun, Keluar). Dialog `#dAcc`: owner mengelola akun, akun lain ganti password. `poll()` menyegarkan daftar akses akun tambahan tiap 60 detik.
+
+## v2.8 (alat ukur peta + ekspor KML)
+- `MS` state, `msInit` (kontrol Leaflet `.mstool` + panel `#msBox`), `msStart/msClick/msFinish/msUndo/msCancel`, `msDraw` (layer `MS.grp`), `msDrawTmp` (garis/poligon sementara di `MS.tmp`). Klik grid/titik diabaikan untuk tugas selama mode ukur aktif. Hasil di localStorage `tsv-ms-<projectId>`.
+- Perhitungan: `vinc()` Vincenty inverse WGS84, `msArea()` lewat `utmZ()` (meridian tengah zona centroid) dibagi kuadrat `utmK()`. `utm()` lat/lon ke UTM. Sudah dicocokkan dengan pyproj: jarak dan UTM sama sampai milimeter, luas 3,55 km² selisih < 1 m².
+- `kmlExport()` menulis KML 2.2 dengan style per status (warna aabbggrr), folder AOI, Grid terbang, Titik CP, Titik BM, CORS, Baseline, Hasil ukur. `parseKml` melewati folder bernama HASIL UKUR supaya ekspor bisa diimpor ulang (dites: jumlah dan id titik/grid sama dengan KML asli).
