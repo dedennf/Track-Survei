@@ -98,3 +98,8 @@ Dikerjakan:
 - Blok CSS `@media(max-width:640px)` dan `@media(max-width:400px)` di akhir `<style>` supaya menang atas aturan sebelumnya. Elemen `.tl` (label panjang) disembunyikan di HP dan `.ts` (label pendek) ditampilkan.
 - Header HP satu baris (logo, ikon muat ulang, Akun/Keluar atau Masuk admin) dengan pilihan project di baris kedua. Tab project lengket (sticky) di atas saat menggulir. Kartu angka beranda, KPI, dan keuangan 2 kolom. Dialog Atur tim disusun ulang. Panel hasil ukur pindah ke bawah peta. Form keuangan satu kolom.
 - `fitRep()` mengecilkan pratinjau halaman A4 laporan dengan CSS zoom sesuai lebar layar, lalu mengembalikannya ke ukuran penuh saat PDF dibuat.
+
+## v2.10 (aplikasi layar utama / PWA)
+- `manifest.webmanifest` (nama Track Survei, standalone, ikon 192/512/maskable), meta `apple-mobile-web-app-*` dan `apple-touch-icon` `assets/icon-180.png`. Ikon dibuat dari `assets/altimetri-mark.png` di latar putih.
+- `sw.js`: network first untuk semua GET same-origin selain `/api/`, cache `tsv-shell-v1` hanya sebagai cadangan offline. Ganti nama cache bila ingin membuang cache lama. `vercel.json` memberi `no-cache` untuk `sw.js` dan manifest.
+- Banner `#inst` petunjuk Tambah ke Layar Utama muncul di Safari iOS/iPadOS yang belum terpasang, bisa ditutup (muncul lagi setelah 14 hari). Mode standalone memakai `env(safe-area-inset-*)`.

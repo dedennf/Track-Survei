@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Track Survei · Altimetri Spasial Teknologi</title>
 <link rel="icon" type="image/png" href="assets/favicon.png">
-<meta name="theme-color" content="#1d2b71">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Track Survei">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="Track Survei">
 <meta name="description" content="Dashboard rencana dan progres survei foto udara multi-project: jadwal harian per personel, peta kerja, dan realisasi pemasangan, pengukuran CP/BM serta terbang per grid.">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -354,6 +361,11 @@ dialog .dlg h2{color:var(--navy)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){.dlabel{min-width:0;flex:1 1 10em}table{font-size:13px}th,td{padding:6px 4px}.task{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td:empty{display:none}.tm .r{grid-template-columns:44px minmax(0,1fr) auto}.tm .ck{grid-column:2}}
 @media(max-width:600px){.task{grid-template-columns:auto minmax(0,1fr)}.task>.acts{grid-column:2}}
+/* ---------- installed app (iOS/Android home screen) ---------- */
+.inst{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2000;display:grid;grid-template-columns:44px 1fr 32px;gap:12px;align-items:center;background:#fff;border-radius:16px;padding:12px 12px 12px 14px;box-shadow:0 10px 34px rgba(15,23,42,.28);font-size:13.5px;color:var(--ink);max-width:520px;margin:0 auto}
+.inst img{border-radius:10px;border:1px solid var(--line)}.inst b{color:var(--navy)}.inst span{display:block;color:var(--mute);margin-top:2px;line-height:1.4}.inst svg{vertical-align:-3px;color:#2f6fae}
+.inst button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:18px;color:var(--mute)}
+@media(display-mode:standalone){.top{padding-top:env(safe-area-inset-top)}.site{padding-bottom:env(safe-area-inset-bottom)}}
 /* ---------- phone layout (kept last so it wins over earlier rules) ---------- */
 .tbtn.ic{display:inline-flex;align-items:center;gap:6px}.ts{display:none}
 @media(max-width:640px){
@@ -616,6 +628,7 @@ dialog .dlg h2{color:var(--navy)}
 </form></dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div class="inst" id="inst" hidden><img src="assets/icon-180.png" alt="" width="44" height="44"><div><b>Pasang Track Survei di iPhone</b><span>Ketuk <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-label="Bagikan" role="img"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg> <b>Bagikan</b> di Safari, lalu pilih <b>Tambah ke Layar Utama</b>.</span></div><button type="button" id="instX" aria-label="Tutup">×</button></div>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script>
 {
@@ -648,7 +661,7 @@ let tt=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('
 function setConn(cls,msg){const c=$('#conn');c.className='conn '+cls;c.querySelector('span').textContent=msg}
 
 /* ---------- API ---------- */
-async function api(path,opt={}){const r=await fetch('/api/'+path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})},credentials:'same-origin',cache:'no-store',body:opt.body&&typeof opt.body!=='string'?JSON.stringify(opt.body):opt.body});
+async function api(path,opt={}){const r=await fetch('/api/'+path,{...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})},credentials:'same-origin',cache:'no-store',body:opt.body&&typeof opt.body!=='string'?JSON.stringify(opt.body):opt.body}).catch(e=>{throw new Error(navigator.onLine===false?'tidak ada koneksi internet':'koneksi ke server gagal')});
   let j=null;try{j=await r.json()}catch(e){}
   if(r.status===401&&me.logged&&path!=='auth'){me.admin=me.logged=false;applyAdmin();toast('Sesi admin berakhir, silakan masuk lagi')}
   if(!r.ok){const e=new Error(j&&j.error||('HTTP '+r.status));e.status=r.status;throw e}return j}
@@ -1579,6 +1592,13 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!lastLoa
 
 /* ---------- boot ---------- */
 $('#cpyY').textContent=new Date().getFullYear();
+// installable app: service worker + one-time "Add to Home Screen" hint for iPhone/iPad Safari
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+{const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  let seen=0;try{seen=+localStorage.getItem('tsv-inst')||0}catch(e){}
+  if(ios&&!/iphone|ipod/i.test(navigator.userAgent))$('#inst b').textContent='Pasang Track Survei di iPad';
+  if(ios&&!standalone&&Date.now()-seen>14*864e5)setTimeout(()=>{$('#inst').hidden=false},2500);
+  $('#instX').addEventListener('click',()=>{$('#inst').hidden=true;try{localStorage.setItem('tsv-inst',Date.now())}catch(e){}})}
 (async()=>{try{me=await api('auth');me.logged=!!me.admin}catch(e){}applyAdmin();
   if(!me.configured)$('#bLogin').title='Login admin belum diatur di Vercel (ADMIN_USERNAME / ADMIN_PASSWORD)';
   route();await loadList();pollT=setTimeout(poll,60000)})();

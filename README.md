@@ -85,6 +85,12 @@ Tab **Deployments** → titik tiga pada deploy terbaru → **Redeploy**. Variabe
 
 Pengunjung tanpa login melihat daftar project dan setiap project dalam mode pantau. Data dimuat ulang otomatis tiap 1 menit.
 
+
+## Pasang sebagai aplikasi (iPhone, iPad, Android)
+Track Survei bisa dipasang di layar utama seperti aplikasi, dengan ikon logo Altimetri dan nama **Track Survei**, terbuka layar penuh tanpa bilah alamat browser.
+- iPhone/iPad: buka situs di **Safari**, ketuk **Bagikan**, pilih **Tambah ke Layar Utama**, lalu **Tambah**. Petunjuk ini juga muncul otomatis sekali di Safari.
+- Android: buka di Chrome, menu titik tiga, **Instal aplikasi** atau **Tambahkan ke layar utama**.
+- Data selalu diambil langsung dari server saat ada sinyal. Tanpa sinyal, tampilan aplikasi tetap terbuka (dari cache) tetapi data project tidak bisa dimuat. Login di aplikasi terpisah dari login di Safari, jadi perlu masuk admin sekali lagi.
 ## Uji coba lokal
 ```bash
 ADMIN_USERNAME=admin ADMIN_PASSWORD=rahasia node dev-server.js

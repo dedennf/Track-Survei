@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 process.env.LOCAL_DEV ??= '1';
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.kml': 'application/vnd.google-earth.kml+xml' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.kml': 'application/vnd.google-earth.kml+xml', '.webmanifest': 'application/manifest+json' };
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   res.status = c => { res.statusCode = c; return res; };
