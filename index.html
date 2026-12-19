@@ -354,6 +354,36 @@ dialog .dlg h2{color:var(--navy)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 @media(max-width:600px){.dlabel{min-width:0;flex:1 1 10em}table{font-size:13px}th,td{padding:6px 4px}.task{grid-template-columns:1fr}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}.stack td:empty{display:none}.tm .r{grid-template-columns:44px minmax(0,1fr) auto}.tm .ck{grid-column:2}}
 @media(max-width:600px){.task{grid-template-columns:auto minmax(0,1fr)}.task>.acts{grid-column:2}}
+/* ---------- phone layout (kept last so it wins over earlier rules) ---------- */
+.tbtn.ic{display:inline-flex;align-items:center;gap:6px}.ts{display:none}
+@media(max-width:640px){
+  html{-webkit-text-size-adjust:100%}
+  .tl{display:none}.ts{display:inline}
+  .top{position:static}.topin{gap:8px;min-height:0;padding-top:8px;padding-bottom:8px}.logo img{height:30px;width:auto}.app{display:none}
+  .tbtn{min-height:38px;padding:0 11px;font-size:13.5px}.tbtn.ic{padding:0 10px}
+  #projSel{order:10;flex:1 1 100%;max-width:none;min-height:42px;font-size:15px}
+  .hero h1{font-size:clamp(22px,6.4vw,28px)}
+  .stats{grid-template-columns:1fr 1fr;gap:10px;margin-top:-28px}.stat{padding:12px 14px}.stat b{font-size:22px}.stat span{font-size:12.5px}
+  .kpis{grid-template-columns:1fr 1fr;gap:10px;padding-top:14px}.kpis>div{padding:12px 13px}.kpis>div:nth-child(odd):last-child{grid-column:1/-1}.kpis .kv{font-size:22px}.kpis .kv small{display:block;font-size:12px;margin-top:2px}.kpis .ks{font-size:11.5px}.kpis .kl{font-size:12.5px}
+  .ptabs{position:sticky;top:0;z-index:950;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding:10px 0;margin-top:6px;background:var(--page)}
+  .ptabs button{padding:0 8px;min-height:42px;font-size:14.5px}
+  .fig{height:min(62vh,520px)}
+  .mlayer{font-size:11.5px;line-height:1.35;padding:5px 8px;max-width:calc(100% - 108px)}
+  .msbox:not([hidden])~.mlayer{display:none}
+  .msbox{left:8px;right:8px;top:auto;bottom:34px;width:auto;max-height:50%}
+  .fig,#vRep,#vFin{scroll-margin-top:64px}
+  #vFin .kpis .kv{font-size:19px!important;white-space:nowrap}
+  .fgrid{grid-template-columns:1fr}.fgrid>*{grid-column:auto!important}
+  .leaflet-control-attribution{font-size:9.5px!important;max-width:70%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .legend{font-size:12px;gap:4px 12px}
+  #ppl td:first-child{white-space:nowrap}
+  .tm .r{grid-template-columns:44px minmax(0,1fr) 44px;row-gap:6px}.tm .r>input[data-f=role]{grid-column:2/4}.tm .r>.ck{grid-column:2}.tm .r>.rm{grid-row:1;grid-column:3}
+  .repbar{grid-template-columns:1fr}.repbar h2{font-size:22px}
+  .rpwrap{padding:8px;border-radius:12px}.rpage{margin-bottom:10px}
+  dialog{max-width:calc(100vw - 16px)}.dlg{padding:18px 16px}
+  .tmpl{flex-wrap:wrap}.tmpl a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:center}
+}
+@media(max-width:400px){.topin{gap:6px}.logo img{height:26px}.tbtn{padding:0 9px;font-size:13px;min-height:36px}.tbtn.ic{padding:0 8px}}
 </style>
 </head>
 <body class="viewer">
@@ -363,7 +393,7 @@ dialog .dlg h2{color:var(--navy)}
   <span class="app">Track Survei</span>
   <span class="sp"></span>
   <select id="projSel" aria-label="Pilih project"></select>
-  <button class="tbtn" data-act="refresh">Muat ulang</button>
+  <button class="tbtn ic" data-act="refresh" aria-label="Muat ulang" title="Muat ulang"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg><span class="tl">Muat ulang</span></button>
   <button class="tbtn pri" data-act="login" id="bLogin">Masuk admin</button>
   <button class="tbtn lg" data-act="acc" id="bAcc" title="Kelola akun admin">Akun</button>
   <button class="tbtn lg" data-act="logout" id="bLogout">Keluar</button>
@@ -396,7 +426,7 @@ dialog .dlg h2{color:var(--navy)}
 </main>
 
 <div class="wrap" id="proj" hidden>
-  <nav class="ptabs" id="ptabs" aria-label="Bagian project"><button data-act="tab" data-v="prog" class="on" aria-pressed="true">Progres &amp; rencana</button><button data-act="tab" data-v="rep" aria-pressed="false">Laporan harian</button><button class="adm" data-act="tab" data-v="fin" aria-pressed="false">Keuangan</button></nav>
+  <nav class="ptabs" id="ptabs" aria-label="Bagian project"><button data-act="tab" data-v="prog" class="on" aria-pressed="true">Progres<span class="tl"> &amp; rencana</span></button><button data-act="tab" data-v="rep" aria-pressed="false">Laporan<span class="tl"> harian</span></button><button class="adm" data-act="tab" data-v="fin" aria-pressed="false">Keuangan</button></nav>
   <div id="vProg">
   <section class="kpis" id="kpis" aria-label="Progres"></section>
   <div class="work">
@@ -1051,7 +1081,7 @@ $('#fTeam').addEventListener('submit',async e=>{e.preventDefault();if(!tmDraft.s
 
 // logged in = has an account; admin = may edit what is on screen (owner, home page, or a project the account manages)
 function syncAdmin(){const was=me.admin;me.admin=!!me.logged&&(me.owner||!P||(me.projects||[]).includes(P.project.id));return was!==me.admin}
-function applyAdmin(){syncAdmin();document.body.classList.toggle('anon',!me.logged);$('#bAcc').textContent=me.owner?'Kelola akun':'Akun';if(!me.admin&&view==='fin'){FIN=null;finPid=null;setTab('prog')}document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.logged;$('#bEdit').hidden=!me.admin||!P;$('#bPts').hidden=!me.admin||!P;if(!me.admin&&PE)endEdit(true);$('#bLogout').textContent='Keluar ('+(me.user||'')+')';connNow();if(P)render();else renderHome();if(view==='rep'&&P)renderRep(true)}
+function applyAdmin(){syncAdmin();document.body.classList.toggle('anon',!me.logged);$('#bAcc').innerHTML=me.owner?'<span class="tl">Kelola akun</span><span class="ts">Akun</span>':'Akun';if(!me.admin&&view==='fin'){FIN=null;finPid=null;setTab('prog')}document.body.classList.toggle('viewer',!me.admin);$('#bLogin').hidden=me.logged;$('#bEdit').hidden=!me.admin||!P;$('#bPts').hidden=!me.admin||!P;if(!me.admin&&PE)endEdit(true);$('#bLogout').innerHTML='Keluar<span class="tl"> ('+esc(me.user||'')+')</span>';connNow();if(P)render();else renderHome();if(view==='rep'&&P)renderRep(true)}
 
 /* ---------- point editor (admin) ---------- */
 let PE=null;
@@ -1501,7 +1531,7 @@ async function renderRepDoc(){if(view!=='rep'||!P)return;const tok=++rpTok,d=sel
   B.forEach((b,i)=>{const h=hs[i],ov=()=>zone!==b.z&&b.z==='box'?BOX:0;if(pg.length&&(b.brk||used+ov()+h>AV)){pages.push(pg);pg=[];used=0;zone=null}used+=ov()+h;zone=b.z;pg.push(b)});if(pg.length)pages.push(pg);
   const html=pages.map((p,i)=>{let g='',cur=null,buf='';const fl=()=>{if(buf)g+=cur==='box'?`<div class="rbox">${buf}</div>`:buf;buf=''};p.forEach(b=>{if(b.z!==cur){fl();cur=b.z}buf+=`<div class="blk">${b.h}</div>`});fl();
     return `<div class="rpdoc rpage">${kop}${g}<div class="pfoot">Laporan harian · ${esc(fmtShort(d))} · Halaman ${i+1} dari ${pages.length}</div></div>`}).join('');
-  M.innerHTML='';if(tok!==rpTok)return;$('#rpDoc').innerHTML=html;
+  M.innerHTML='';if(tok!==rpTok)return;$('#rpDoc').innerHTML=html;fitRep();
   const m=await repMap(d);if(tok!==rpTok)return;document.querySelectorAll('#rpDoc [data-map]').forEach(e=>e.innerHTML=m?`<img src="${m}" alt="Peta progres ${esc(fmtLong(d))}">`:'<div class="ph">Peta progres tidak bisa dibuat</div>')}
 function loadJs(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('gagal memuat '+src));document.head.append(s)})}
 function imgPdf(imgs,title){const enc=new TextEncoder(),parts=[],off=[];let len=0;const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);len+=b.length};
@@ -1516,16 +1546,19 @@ function imgPdf(imgs,title){const enc=new TextEncoder(),parts=[],off=[];let len=
   const info=3+N*3;obj(info,`<< /Title ${pstr(title)} /Creator ${pstr('Track Survei')} /Producer ${pstr('Track Survei')} >>`);
   const xref=len;push(`xref\n0 ${info+1}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join(''));push(`trailer\n<< /Size ${info+1} /Root 1 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   const out=new Uint8Array(len);let p=0;for(const b of parts){out.set(b,p);p+=b.length}return out}
+// scale the A4 preview down on narrow screens; the PDF is always rendered at full size
+function fitRep(){const d=$('#rpDoc'),w=d&&d.parentElement;if(!w||w.offsetParent===null)return;const cs=getComputedStyle(w),avail=w.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),z=Math.min(1,avail/794);d.style.zoom=z<.999?z:''}
+addEventListener('resize',()=>{clearTimeout(fitRep.t);fitRep.t=setTimeout(fitRep,150)});
 let rpBusy=false;
 async function printRep(){if(rpBusy)return;rpBusy=true;const b=$('[data-act=rpprint]'),old=b.textContent;b.disabled=true;b.textContent='Membuat PDF…';
   try{await renderRepDoc();const pg=[...document.querySelectorAll('#rpDoc .rpage')];if(!pg.length)throw new Error('laporan kosong');
     await Promise.race([Promise.allSettled([...document.querySelectorAll('#rpDoc img')].map(i=>i.complete?1:new Promise(r=>{i.addEventListener('load',r);i.addEventListener('error',r)}))),new Promise(r=>setTimeout(r,15000))]);
-    if(!window.html2canvas)await loadJs('vendor/html2canvas/html2canvas.min.js');
+    if(!window.html2canvas)await loadJs('vendor/html2canvas/html2canvas.min.js');$('#rpDoc').style.zoom='';
     const out=[];for(const [i,e] of pg.entries()){toast(`Membuat PDF halaman ${i+1} dari ${pg.length}…`);
       const c=await html2canvas(e,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,width:794,height:1123,windowWidth:1200});
       const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));out.push({jpg:new Uint8Array(await bl.arrayBuffer()),w:c.width,h:c.height})}
     const t=`Laporan Harian ${P.project.name} ${fmtLong(sel.date)}`;save(`laporan-harian-${slug(P.project.name)}-${sel.date}.pdf`,new Blob([imgPdf(out,t)],{type:'application/pdf'}))}
-  catch(e){console.error(e);toast('Gagal membuat PDF: '+(e.message||e))}finally{rpBusy=false;b.disabled=false;b.textContent=old}}
+  catch(e){console.error(e);toast('Gagal membuat PDF: '+(e.message||e))}finally{fitRep();rpBusy=false;b.disabled=false;b.textContent=old}}
 function openRpCfg(){const c=rcfg();$('#rcLogo').value=c.logo;$('#rcRight').value=c.right;$('#rcLok').value=c.lokasi||P.project.client||'';$('#rcZone').value=c.zone;$('#rcErr').hidden=true;$('#dRpCfg').showModal()}
 $('#fRpCfg').addEventListener('submit',async e=>{e.preventDefault();try{const r=await api('projects?id='+encodeURIComponent(P.project.id),{method:'PUT',body:{repcfg:{logo:$('#rcLogo').value,right:$('#rcRight').value,lokasi:$('#rcLok').value,zone:$('#rcZone').value}}});P.project=r.project;$('#dRpCfg').close();toast('Kop laporan disimpan');renderRepDoc()}catch(x){$('#rcErr').textContent=x.message;$('#rcErr').hidden=false}});
 

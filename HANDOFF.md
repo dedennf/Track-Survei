@@ -93,3 +93,8 @@ Dikerjakan:
 - `MS` state, `msInit` (kontrol Leaflet `.mstool` + panel `#msBox`), `msStart/msClick/msFinish/msUndo/msCancel`, `msDraw` (layer `MS.grp`), `msDrawTmp` (garis/poligon sementara di `MS.tmp`). Klik grid/titik diabaikan untuk tugas selama mode ukur aktif. Hasil di localStorage `tsv-ms-<projectId>`.
 - Perhitungan: `vinc()` Vincenty inverse WGS84, `msArea()` lewat `utmZ()` (meridian tengah zona centroid) dibagi kuadrat `utmK()`. `utm()` lat/lon ke UTM. Sudah dicocokkan dengan pyproj: jarak dan UTM sama sampai milimeter, luas 3,55 km² selisih < 1 m².
 - `kmlExport()` menulis KML 2.2 dengan style per status (warna aabbggrr), folder AOI, Grid terbang, Titik CP, Titik BM, CORS, Baseline, Hasil ukur. `parseKml` melewati folder bernama HASIL UKUR supaya ekspor bisa diimpor ulang (dites: jumlah dan id titik/grid sama dengan KML asli).
+
+## v2.9 (tampilan HP)
+- Blok CSS `@media(max-width:640px)` dan `@media(max-width:400px)` di akhir `<style>` supaya menang atas aturan sebelumnya. Elemen `.tl` (label panjang) disembunyikan di HP dan `.ts` (label pendek) ditampilkan.
+- Header HP satu baris (logo, ikon muat ulang, Akun/Keluar atau Masuk admin) dengan pilihan project di baris kedua. Tab project lengket (sticky) di atas saat menggulir. Kartu angka beranda, KPI, dan keuangan 2 kolom. Dialog Atur tim disusun ulang. Panel hasil ukur pindah ke bawah peta. Form keuangan satu kolom.
+- `fitRep()` mengecilkan pratinjau halaman A4 laporan dengan CSS zoom sesuai lebar layar, lalu mengembalikannya ke ukuran penuh saat PDF dibuat.
