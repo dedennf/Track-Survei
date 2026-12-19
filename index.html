@@ -586,8 +586,7 @@ dialog .dlg h2{color:var(--navy)}
   <label>Klien / lokasi<input type="text" id="pClient" maxlength="120" placeholder="PT …, Kalimantan Timur"></label>
   <label>Catatan<textarea id="pNote" maxlength="400"></textarea></label>
   <label>Link folder Google Drive project<input type="url" id="pDrive" maxlength="600" inputmode="url" placeholder="https://drive.google.com/drive/folders/…"></label>
-  <label class="ckl"><input type="checkbox" id="pDriveView"> Tampilkan tombol Drive juga untuk viewer (tanpa login)</label>
-  <p class="ks" style="margin-top:-6px">Tanpa centang, tombol Buka Drive hanya muncul untuk admin project ini. Siapa yang bisa membuka isi folder tetap diatur dari pengaturan berbagi di Google Drive.</p>
+  <p class="ks" style="margin-top:-6px">Tombol Buka Drive hanya muncul untuk admin project ini. Viewer tidak melihat tombol maupun link-nya.</p>
   <label><span id="pKmlLbl">File KML</span><input type="file" id="pKml" accept=".kml,application/vnd.google-earth.kml+xml"></label>
   <div class="kmlsum" id="pKmlSum">Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).</div>
   <a href="contoh/template-project-survei.kml" download class="ks">Unduh template KML contoh</a>
@@ -1062,7 +1061,7 @@ $('#pLogo').addEventListener('change',async e=>{const f=e.target.files[0];$('#pE
   catch(x){e.target.value='';$('#pErr').textContent=x.message||'Gambar logo tidak bisa dibaca';$('#pErr').hidden=false}});
 function openProject(p){editing=p||null;kmlGeo=null;$('#pErr').hidden=true;$('#fProj').reset();
   $('#pTitle').textContent=p?'Ubah project':'Project baru';$('#pKmlLbl').textContent=p?'Ganti KML (opsional)':'File KML';$('#pKml').required=!p;$('#pDel').hidden=!p;
-  if(p){$('#pName').value=p.name;$('#pClient').value=p.client||'';$('#pNote').value=p.note||'';$('#pDrive').value=p.drive||'';$('#pDriveView').checked=!!p.driveView}
+  if(p){$('#pName').value=p.name;$('#pClient').value=p.client||'';$('#pNote').value=p.note||'';$('#pDrive').value=p.drive||''}
   const br=p&&p.brand||{};$('#pOrg').value=br.org||'';$('#pMt').value=br.title||'';$('#pMs').value=br.sub||'';$('#pLn').value=br.name||'';$('#pLogoMode').value=br.mode||'def';logoNew=undefined;logoCur='';
   if(p&&br.logo)getLogo(p.id).then(u=>{if(editing&&editing.id===p.id){logoCur=u;drawLogoPrev()}});drawLogoPrev();
   $('#pKmlSum').innerHTML='Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).';
@@ -1077,7 +1076,7 @@ $('#pKml').addEventListener('change',async e=>{const f=e.target.files[0];kmlGeo=
 $('#fProj').addEventListener('submit',async e=>{e.preventDefault();const b=$('#pSave');$('#pErr').hidden=true;
   if(!editing&&!kmlGeo){$('#pErr').textContent='Pilih file KML yang valid';$('#pErr').hidden=false;return}
   const mode=$('#pLogoMode').value;if(mode==='own'&&!(logoNew!==undefined?logoNew:logoCur)){$('#pErr').textContent='Pilih file logo, atau ganti pilihan logo';$('#pErr').hidden=false;return}
-  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,drive:$('#pDrive').value.trim(),driveView:$('#pDriveView').checked,brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,name:$('#pLn').value,mode}};if(kmlGeo)body.geo=kmlGeo;
+  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,drive:$('#pDrive').value.trim(),brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,name:$('#pLn').value,mode}};if(kmlGeo)body.geo=kmlGeo;
   if(mode==='own'&&logoNew!==undefined)body.logo=logoNew;else if(mode!=='own'&&(logoCur||logoNew))body.logo='';
   try{let r;if(editing){r=await api('projects?id='+encodeURIComponent(editing.id),{method:'PUT',body});delete logoCache[editing.id];$('#dProj').close();toast('Project diperbarui');await loadProject(r.project.id,!kmlGeo);loadList()}
     else{r=await api('projects',{method:'POST',body});if(!me.owner)me.projects=[...(me.projects||[]),r.project.id];$('#dProj').close();toast('Project dibuat');await loadList();location.hash='#/p/'+r.project.id}}

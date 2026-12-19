@@ -105,5 +105,5 @@ Dikerjakan:
 - Banner `#inst` petunjuk Tambah ke Layar Utama muncul di Safari iOS/iPadOS yang belum terpasang, bisa ditutup (muncul lagi setelah 14 hari). Mode standalone memakai `env(safe-area-inset-*)`.
 
 ## v2.11 (link Drive per project)
-- Field project `drive` (https) dan `driveView` (bool) di `cleanMeta`, validasi `httpsUrl()`. `viewProject(p, ss)` mengosongkan `drive` untuk yang tidak punya akses project bila `driveView` false, dipakai di GET `/api/project` dan `/api/projects`.
-- Klien: input `#pDrive`, `#pDriveView` di dialog project, tombol `#bDrive` (a target _blank) di hero, diisi di `showProject()`. Project dimuat ulang setelah login/logout supaya link ikut berubah.
+- Field project `drive` (https) di `cleanMeta`, validasi `httpsUrl()`. `viewProject(p, ss)` membuang `drive` untuk siapa pun yang tidak punya akses project (viewer dan akun tanpa akses), dipakai di GET `/api/project` dan `/api/projects`.
+- Klien: input `#pDrive` di dialog project, tombol `#bDrive` (a target _blank) di hero, diisi di `showProject()`. Project dimuat ulang setelah login/logout supaya link ikut berubah.
