@@ -1,4 +1,4 @@
-import { handler, HttpError, store, requireAdmin, cleanGeo, cleanTeam, cleanMeta, cleanBrand, cleanLogo, cleanRepCfg, newId, TYPES } from './_lib.js';
+import { handler, HttpError, store, requireAdmin, session, viewProject, cleanGeo, cleanTeam, cleanMeta, cleanBrand, cleanLogo, cleanRepCfg, newId, TYPES } from './_lib.js';
 
 function summary(p, geo, tasks) {
   const tg = { pasang: geo.ptsN, ukur: geo.ptsN, terbang: geo.gridN };
@@ -17,9 +17,9 @@ function summary(p, geo, tasks) {
 
 export default handler({
   // Public list with progress per project.
-  GET: async () => {
-    const [ps, all] = await Promise.all([store.listProjects(), store.allTasks()]);
-    return { projects: ps.map(p => summary(p, p.counts, all[p.id] || [])).sort((a, b) => (b.updated || 0) - (a.updated || 0)) };
+  GET: async req => {
+    const [ps, all, ss] = await Promise.all([store.listProjects(), store.allTasks(), session(req)]);
+    return { projects: ps.map(p => summary(viewProject(p, ss), p.counts, all[p.id] || [])).sort((a, b) => (b.updated || 0) - (a.updated || 0)) };
   },
   // Create project (admin).
   POST: async req => {

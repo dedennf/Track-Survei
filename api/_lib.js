@@ -131,8 +131,17 @@ export function cleanTeam(t) {
 export function cleanMeta(b) {
   const name = str(b.name, 80);
   if (!name) throw new HttpError(400, 'Nama project wajib diisi');
-  return { name, client: str(b.client, 120), note: str(b.note, 400) };
+  return { name, client: str(b.client, 120), note: str(b.note, 400), drive: httpsUrl(b.drive, 'Link Drive project'), driveView: !!b.driveView };
 }
+// https link (Drive folder etc). Empty is allowed.
+export function httpsUrl(v, what) {
+  const s = str(v, 600); if (!s) return '';
+  let u; try { u = new URL(s); } catch { throw new HttpError(400, what + ' tidak valid'); }
+  if (u.protocol !== 'https:') throw new HttpError(400, what + ' harus diawali https://');
+  return u.href;
+}
+// Hide a project's Drive link from people who may not see it (viewers, unless the admin allowed it).
+export const viewProject = (p, ss) => (p && p.drive && !p.driveView && !canProject(ss, p.id) ? { ...p, drive: '' } : p);
 // Map sheet branding (per project). Empty fields fall back to the Altimetri defaults in the client.
 export function cleanBrand(b) {
   b = b && typeof b === 'object' ? b : {};

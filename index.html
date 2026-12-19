@@ -65,6 +65,7 @@ h1{font-size:clamp(28px,3.8vw,44px);font-weight:700;text-wrap:balance;margin-top
 .conn{display:inline-flex;gap:8px;align-items:center;background:rgba(0,0,0,.16);border-radius:20px;padding:4px 12px}
 .conn i{width:9px;height:9px;border-radius:50%;background:#f0b400;flex:none}
 .conn.ok i{background:#4ade80}.conn.err i{background:#ff6b5e}
+.hdrive{display:inline-flex;align-items:center;gap:7px;text-decoration:none;background:#fff!important;color:var(--navy)!important;font-weight:700!important;border-color:#fff!important}.ckl{display:flex!important;flex-direction:row!important;gap:8px;align-items:center;font-weight:500}.ckl input{width:18px!important;height:18px;flex:none;margin:0}
 .hbtn{min-height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font-size:14px;font-weight:500}
 .hbtn:hover{background:rgba(255,255,255,.18)}
 .viewer .adm{display:none!important}.anon .lg{display:none!important}
@@ -424,6 +425,7 @@ dialog .dlg h2{color:var(--navy)}
   <div class="bar2">
     <div class="conn" id="conn"><i></i><span>Memuat…</span></div>
     <span class="sp"></span>
+    <a class="hbtn hdrive" id="bDrive" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3h7l6 10.5-3.5 6h-12L2.5 13.5z"/><path d="M8.5 3 15 14.5h6.5M15.5 3 9 14.5 5.5 20.5M2.5 13.5H15"/></svg>Buka Drive</a>
     <button class="hbtn adm" data-act="editPts" id="bPts" hidden>Edit titik CP/BM</button>
     <button class="hbtn adm" data-act="editProject" id="bEdit" hidden>Ubah project</button>
   </div>
@@ -583,6 +585,9 @@ dialog .dlg h2{color:var(--navy)}
   <label>Nama project<input type="text" id="pName" maxlength="80" required placeholder="Survei foto udara AOI …"></label>
   <label>Klien / lokasi<input type="text" id="pClient" maxlength="120" placeholder="PT …, Kalimantan Timur"></label>
   <label>Catatan<textarea id="pNote" maxlength="400"></textarea></label>
+  <label>Link folder Google Drive project<input type="url" id="pDrive" maxlength="600" inputmode="url" placeholder="https://drive.google.com/drive/folders/…"></label>
+  <label class="ckl"><input type="checkbox" id="pDriveView"> Tampilkan tombol Drive juga untuk viewer (tanpa login)</label>
+  <p class="ks" style="margin-top:-6px">Tanpa centang, tombol Buka Drive hanya muncul untuk admin project ini. Siapa yang bisa membuka isi folder tetap diatur dari pengaturan berbagi di Google Drive.</p>
   <label><span id="pKmlLbl">File KML</span><input type="file" id="pKml" accept=".kml,application/vnd.google-earth.kml+xml"></label>
   <div class="kmlsum" id="pKmlSum">Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).</div>
   <a href="contoh/template-project-survei.kml" download class="ks">Unduh template KML contoh</a>
@@ -765,8 +770,8 @@ async function poll(){clearTimeout(pollT);if(!document.hidden&&!PE){if(me.logged
 function route(){if(PE)endEdit(true);const m=location.hash.match(/^#\/p\/([\w-]+)/);
   if(m){if(!P||P.project.id!==m[1]){P=null;G=null;tasks={};pending={};FIN=null;finPid=null;finReset();setTab('prog');$('#home').hidden=true;$('#proj').hidden=false;setConn('','Memuat project…')}loadProject(m[1])}
   else{P=null;G=null;if(syncAdmin())applyAdmin();showHome();loadList()}}
-function showHome(){if(PE)endEdit(true);document.body.classList.add('home');$('#home').hidden=false;$('#proj').hidden=true;$('#dnav').hidden=true;$('#bEdit').hidden=true;$('#bPts').hidden=true;$('#crumb2').textContent='';$('#title').textContent='Monitoring rencana & progres survei foto udara';$('#sub').textContent='Jadwal harian tim, peta kerja, dan realisasi pemasangan, pengukuran CP/BM serta terbang per grid untuk setiap project.';renderSel();renderHome();document.title='Track Survei · Altimetri Spasial Teknologi'}
-function showProject(){document.body.classList.remove('home');$('#home').hidden=true;$('#proj').hidden=false;$('#dnav').hidden=false;$('#bEdit').hidden=!me.admin;$('#bPts').hidden=!me.admin;$('#crumb2').textContent=' / Project';
+function showHome(){if(PE)endEdit(true);$('#bDrive').hidden=true;document.body.classList.add('home');$('#home').hidden=false;$('#proj').hidden=true;$('#dnav').hidden=true;$('#bEdit').hidden=true;$('#bPts').hidden=true;$('#crumb2').textContent='';$('#title').textContent='Monitoring rencana & progres survei foto udara';$('#sub').textContent='Jadwal harian tim, peta kerja, dan realisasi pemasangan, pengukuran CP/BM serta terbang per grid untuk setiap project.';renderSel();renderHome();document.title='Track Survei · Altimetri Spasial Teknologi'}
+function showProject(){document.body.classList.remove('home');{const dv=P.project.drive,bd=$('#bDrive');bd.hidden=!dv;if(dv){bd.href=dv;bd.title='Buka folder Google Drive project '+P.project.name}}$('#home').hidden=true;$('#proj').hidden=false;$('#dnav').hidden=false;$('#bEdit').hidden=!me.admin;$('#bPts').hidden=!me.admin;$('#crumb2').textContent=' / Project';
   const p=P.project,c=p.counts||{};$('#title').textContent=p.name;
   $('#sub').textContent=[p.client,c.gridN?c.gridN+' grid terbang':'',c.cp?c.cp+' CP':'',c.bm?c.bm+' BM':'',c.cors&&c.cors.length?'CORS '+c.cors.join(', '):''].filter(Boolean).join(' · ');
   document.title=p.name+' · Track Survei Altimetri';renderSel();render();if(view==='fin')$('#dnav').hidden=true}
@@ -1014,7 +1019,7 @@ function parseKml(text){const doc=new DOMParser().parseFromString(text,'applicat
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
 function openLogin(){$('#lErr').hidden=true;$('#lPass').value='';$('#dLogin').showModal();$('#lUser').focus()}
 $('#fLogin').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.querySelector('[type=submit]');b.disabled=true;$('#lErr').hidden=true;
-  try{const r=await api('auth',{method:'POST',body:{username:$('#lUser').value,password:$('#lPass').value}});me={...me,...r,logged:true};$('#dLogin').close();applyAdmin();toast('Masuk sebagai '+(r.name||r.user))}
+  try{const r=await api('auth',{method:'POST',body:{username:$('#lUser').value,password:$('#lPass').value}});me={...me,...r,logged:true};$('#dLogin').close();applyAdmin();if(P)loadProject(P.project.id,true);toast('Masuk sebagai '+(r.name||r.user))}
   catch(x){$('#lErr').textContent=x.message;$('#lErr').hidden=false}finally{b.disabled=false}});
 /* ---------- accounts ---------- */
 let ACC={users:[],projects:[],edit:null};
@@ -1057,7 +1062,7 @@ $('#pLogo').addEventListener('change',async e=>{const f=e.target.files[0];$('#pE
   catch(x){e.target.value='';$('#pErr').textContent=x.message||'Gambar logo tidak bisa dibaca';$('#pErr').hidden=false}});
 function openProject(p){editing=p||null;kmlGeo=null;$('#pErr').hidden=true;$('#fProj').reset();
   $('#pTitle').textContent=p?'Ubah project':'Project baru';$('#pKmlLbl').textContent=p?'Ganti KML (opsional)':'File KML';$('#pKml').required=!p;$('#pDel').hidden=!p;
-  if(p){$('#pName').value=p.name;$('#pClient').value=p.client||'';$('#pNote').value=p.note||''}
+  if(p){$('#pName').value=p.name;$('#pClient').value=p.client||'';$('#pNote').value=p.note||'';$('#pDrive').value=p.drive||'';$('#pDriveView').checked=!!p.driveView}
   const br=p&&p.brand||{};$('#pOrg').value=br.org||'';$('#pMt').value=br.title||'';$('#pMs').value=br.sub||'';$('#pLn').value=br.name||'';$('#pLogoMode').value=br.mode||'def';logoNew=undefined;logoCur='';
   if(p&&br.logo)getLogo(p.id).then(u=>{if(editing&&editing.id===p.id){logoCur=u;drawLogoPrev()}});drawLogoPrev();
   $('#pKmlSum').innerHTML='Struktur folder KML: <b>CP</b>, <b>BM</b>, <b>CORS</b> (titik), <b>GRID TERBANG</b> (poligon), <b>AOI</b> (poligon batas), <b>BASELINE</b> (garis, opsional). Simpan dari Google Earth sebagai .kml (bukan .kmz).';
@@ -1072,7 +1077,7 @@ $('#pKml').addEventListener('change',async e=>{const f=e.target.files[0];kmlGeo=
 $('#fProj').addEventListener('submit',async e=>{e.preventDefault();const b=$('#pSave');$('#pErr').hidden=true;
   if(!editing&&!kmlGeo){$('#pErr').textContent='Pilih file KML yang valid';$('#pErr').hidden=false;return}
   const mode=$('#pLogoMode').value;if(mode==='own'&&!(logoNew!==undefined?logoNew:logoCur)){$('#pErr').textContent='Pilih file logo, atau ganti pilihan logo';$('#pErr').hidden=false;return}
-  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,name:$('#pLn').value,mode}};if(kmlGeo)body.geo=kmlGeo;
+  b.disabled=true;const body={name:$('#pName').value,client:$('#pClient').value,note:$('#pNote').value,drive:$('#pDrive').value.trim(),driveView:$('#pDriveView').checked,brand:{org:$('#pOrg').value,title:$('#pMt').value,sub:$('#pMs').value,name:$('#pLn').value,mode}};if(kmlGeo)body.geo=kmlGeo;
   if(mode==='own'&&logoNew!==undefined)body.logo=logoNew;else if(mode!=='own'&&(logoCur||logoNew))body.logo='';
   try{let r;if(editing){r=await api('projects?id='+encodeURIComponent(editing.id),{method:'PUT',body});delete logoCache[editing.id];$('#dProj').close();toast('Project diperbarui');await loadProject(r.project.id,!kmlGeo);loadList()}
     else{r=await api('projects',{method:'POST',body});if(!me.owner)me.projects=[...(me.projects||[]),r.project.id];$('#dProj').close();toast('Project dibuat');await loadList();location.hash='#/p/'+r.project.id}}
@@ -1581,7 +1586,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'date':setDate(v);break;case'prev':setDate(addDays(sel.date,-1));break;case'next':setDate(addDays(sel.date,1));break;case'tomorrow':setDate(addDays(today(),1));break;case'flt':sel.filter=v;renderTrack();break;
   case'copy':copyText();break;case'report':copyReport();break;case'csv':csvDay();break;case'csvall':csvAll();break;case'png':png();break;case'geopdf':geopdf();break;case'kml':kmlExport();break;
   case'refresh':P?loadProject(P.project.id,true):loadList();break;case'login':openLogin();break;case'acc':openAcc();break;
-  case'logout':(async()=>{if(saving||nPending()){await flush();if(nPending()&&!confirm('Ada perubahan yang belum tersimpan. Tetap keluar?'))return}try{await api('auth',{method:'DELETE'})}catch(x){}me={...me,admin:false,logged:false,owner:false,projects:[],user:null};pending={};applyAdmin();toast('Keluar dari mode admin')})();break;
+  case'logout':(async()=>{if(saving||nPending()){await flush();if(nPending()&&!confirm('Ada perubahan yang belum tersimpan. Tetap keluar?'))return}try{await api('auth',{method:'DELETE'})}catch(x){}me={...me,admin:false,logged:false,owner:false,projects:[],user:null};pending={};applyAdmin();if(P)loadProject(P.project.id,true);toast('Keluar dari mode admin')})();break;
   case'newProject':openProject();break;case'editPts':if(P&&!PE)startEdit();break;case'editProject':if(P)openProject(P.project);break;case'team':if(P)openTeam();break}});
 $('#date').addEventListener('change',e=>setDate(e.target.value));
 $('#projSel').addEventListener('change',e=>{location.hash=e.target.value?'#/p/'+e.target.value:'#/'});

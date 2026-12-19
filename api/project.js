@@ -1,4 +1,4 @@
-import { handler, HttpError, store } from './_lib.js';
+import { handler, HttpError, store, session, viewProject } from './_lib.js';
 
 // Public: one project with geometry and all tasks.
 export default handler({
@@ -7,6 +7,6 @@ export default handler({
     if (req.query.logo) return { logo: await store.getLogo(id) };
     const [project, geo, tasks] = await Promise.all([store.getProject(id), store.getGeo(id), store.getTasks(id)]);
     if (!project) throw new HttpError(404, 'Project tidak ditemukan');
-    return { project, geo: geo || { pts: [], grids: [], aoi: [], lines: [] }, tasks };
+    return { project: viewProject(project, await session(req)), geo: geo || { pts: [], grids: [], aoi: [], lines: [] }, tasks };
   },
 });

@@ -103,3 +103,7 @@ Dikerjakan:
 - `manifest.webmanifest` (nama Track Survei, standalone, ikon 192/512/maskable), meta `apple-mobile-web-app-*` dan `apple-touch-icon` `assets/icon-180.png`. Ikon dibuat dari `assets/altimetri-mark.png` di latar putih.
 - `sw.js`: network first untuk semua GET same-origin selain `/api/`, cache `tsv-shell-v1` hanya sebagai cadangan offline. Ganti nama cache bila ingin membuang cache lama. `vercel.json` memberi `no-cache` untuk `sw.js` dan manifest.
 - Banner `#inst` petunjuk Tambah ke Layar Utama muncul di Safari iOS/iPadOS yang belum terpasang, bisa ditutup (muncul lagi setelah 14 hari). Mode standalone memakai `env(safe-area-inset-*)`.
+
+## v2.11 (link Drive per project)
+- Field project `drive` (https) dan `driveView` (bool) di `cleanMeta`, validasi `httpsUrl()`. `viewProject(p, ss)` mengosongkan `drive` untuk yang tidak punya akses project bila `driveView` false, dipakai di GET `/api/project` dan `/api/projects`.
+- Klien: input `#pDrive`, `#pDriveView` di dialog project, tombol `#bDrive` (a target _blank) di hero, diisi di `showProject()`. Project dimuat ulang setelah login/logout supaya link ikut berubah.
